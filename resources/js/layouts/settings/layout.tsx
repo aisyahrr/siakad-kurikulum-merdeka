@@ -8,7 +8,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const [open, setOpen] = useState(false);
 
     return (
-        <div className="h-screen overflow-hidden bg-[#e9eef3] text-[#20282d]">
+        <div className="h-screen overflow-hidden bg-[#e8ecf2] text-[#0f172a]">
             <Sidebar
                 isOpen={open}
                 onClose={() => setOpen(false)}

@@ -8,7 +8,7 @@ const appName = import.meta.env.VITE_APP_NAME || "Jeguk High School";
 
 const pages = import.meta.glob("./pages/**/*.tsx");
 
-const publicPages = ["welcome", "auth/LoginPage"];
+const publicPages = ["welcome", "auth/LoginPage", "auth/forgot-password", "auth/reset-password"];
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
@@ -48,6 +48,6 @@ void createInertiaApp({
     },
 
     progress: {
-        color: "#17345B",
+        color: "#0f172a",
     },
 });

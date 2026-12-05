@@ -12,13 +12,13 @@ export function PageTitle({
     return (
         <div className="mb-8 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
-                <span className="text-xs font-semibold uppercase tracking-widest text-[#17345b]">
+                <span className="text-xs font-bold uppercase tracking-widest text-[#2563eb]">
                     {eyebrow}
                 </span>
-                <h1 className="mt-2 text-2xl font-bold leading-tight tracking-tight text-[#20272d] md:text-3xl">
+                <h1 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight text-[#0f172a] md:text-3xl">
                     {title}
                 </h1>
-                <p className="mt-1 text-sm leading-relaxed text-[#4f5d63]">
+                <p className="mt-1 text-sm leading-relaxed text-[#475569]">
                     {description}
                 </p>
             </div>

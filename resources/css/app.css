@@ -14,13 +14,15 @@
 :root {
   --font-body: "Lato", sans-serif;
   --font-heading: "Figtree", sans-serif;
-  --color-primary: #1e3a5f;
-  --color-primary-dark: #142b45;
-  --color-primary-soft: #243f5f;
-  --color-background: #f6f8fb;
-  --color-text: #1f2937;
-  --color-secondary-text: #64748b;
-  --color-border: #e2e8f0;
+  --color-primary: #2563eb;
+  --color-primary-dark: #1d4ed8;
+  --color-primary-soft: #3b82f6;
+  --color-background: #e8ecf2;
+  --color-text: #0f172a;
+  --color-secondary-text: #475569;
+  --color-border: #d5dce6;
+  --neumorph-shadow: #c8cfd8;
+  --neumorph-highlight: #ffffff;
   font-family: var(--font-body);
   color: var(--color-text);
   background: var(--color-background);
@@ -33,6 +35,8 @@ body {
   margin: 0;
   min-width: 0;
   overflow-x: hidden;
+  background: var(--color-background);
+  color: var(--color-text);
 }
 h1,
 h2,

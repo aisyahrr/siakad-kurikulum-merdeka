@@ -1,4 +1,6 @@
-import { AuthLayout } from './AuthLayout'
-import type { ReactNode } from 'react'
+import { AuthLayout } from "./AuthLayout";
+import type { ReactNode } from "react";
 
-export const OrangTuaLayout = ({ children }: { children?: ReactNode }) => <AuthLayout role="orang-tua">{children}</AuthLayout>
+export const OrangTuaLayout = ({ children }: { children?: ReactNode }) => (
+    <AuthLayout role="orangtua">{children}</AuthLayout>
+);

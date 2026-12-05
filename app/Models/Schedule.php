@@ -9,23 +9,9 @@ class Schedule extends Model
 {
     protected $guarded = ['id'];
 
-    public function academicYear(): BelongsTo
+    // Penugasan mengajar yang memiliki jadwal ini
+    public function teachingAssignment(): BelongsTo
     {
-        return $this->belongsTo(AcademicYear::class);
-    }
-
-    public function schoolClass(): BelongsTo
-    {
-        return $this->belongsTo(SchoolClass::class, 'school_class_id');
-    }
-
-    public function subject(): BelongsTo
-    {
-        return $this->belongsTo(Subject::class);
-    }
-
-    public function teacher(): BelongsTo
-    {
-        return $this->belongsTo(Teacher::class);
+        return $this->belongsTo(TeachingAssignment::class);
     }
 }

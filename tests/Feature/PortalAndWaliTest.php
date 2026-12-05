@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Announcement;
 use App\Models\Bimbingan;
 use App\Models\SchoolClass;
 use App\Models\Student;
@@ -69,7 +70,7 @@ test('siswa portal routes render successfully', function () {
 });
 
 test('orang tua portal routes render successfully', function () {
-    $ortu = User::where('role', 'orang-tua')->first();
+    $ortu = User::where('role', 'orangtua')->first();
 
     $this->actingAs($ortu)->get(route('orangtua.dashboard'))->assertOk();
     $this->actingAs($ortu)->get(route('orangtua.nilai'))->assertOk();
@@ -81,14 +82,17 @@ test('orang tua portal routes render successfully', function () {
 test('announcement global update and delete', function () {
     $admin = User::where('role', 'admin')->first();
 
-    $announcement = \App\Models\Announcement::create([
+    $announcement = Announcement::create([
+        'created_by' => $admin->id,
         'author_id' => $admin->id,
         'title' => 'Pengumuman Awal',
         'content' => 'Konten awal',
+        'priority' => 'normal',
         'category' => 'Akademik',
         'target_role' => 'all',
         'is_pinned' => false,
         'is_active' => true,
+        'is_published' => true,
         'published_at' => now(),
     ]);
 
@@ -108,5 +112,5 @@ test('announcement global update and delete', function () {
     // Delete
     $deleteResponse = $this->actingAs($admin)->delete(route('pengumuman.destroy', $announcement));
     $deleteResponse->assertRedirect();
-    expect(\App\Models\Announcement::find($announcement->id))->toBeNull();
+    expect(Announcement::find($announcement->id))->toBeNull();
 });

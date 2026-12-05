@@ -2,13 +2,13 @@
 
 namespace App\Providers;
 
+use App\Http\Responses\LoginResponse as CustomLoginResponse;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Contracts\LoginResponse;
-use App\Http\Responses\LoginResponse as CustomLoginResponse;
 
 class AppServiceProvider extends ServiceProvider
 {

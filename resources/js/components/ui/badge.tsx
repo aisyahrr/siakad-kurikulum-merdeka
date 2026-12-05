@@ -2,10 +2,13 @@ import type { HTMLAttributes, ReactNode } from "react";
 
 type BadgeVariant = "success" | "info" | "neutral";
 
+const base =
+  "inline-flex items-center gap-1 rounded-full bg-[#e8ecf2] px-3 py-1.5 text-[10px] shadow-[3px_3px_6px_#c8cfd8,-3px_-3px_6px_#ffffff] transition-all";
+
 const variants: Record<BadgeVariant, string> = {
-  success: "inline-flex items-center gap-1 rounded-full bg-[#edf2f5] px-3 py-1.5 text-[10px] font-medium text-[#53636d]",
-  info: "inline-flex items-center gap-1 rounded-full bg-[#dce5f4] px-3 py-1.5 text-[10px] font-semibold text-[#17345b]",
-  neutral: "inline-flex items-center gap-1 rounded-full bg-[#edf1f3] px-3 py-1.5 text-[10px] font-medium text-[#65747b]",
+  success: `${base} font-semibold text-[#059669]`,
+  info: `${base} font-semibold text-[#2563eb]`,
+  neutral: `${base} font-medium text-[#64748b]`,
 };
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {

@@ -315,13 +315,13 @@ export default function ImportDataPage() {
       {/* HEADER SECTION */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="block text-[11px] font-bold uppercase tracking-wider text-[#68777c]">
+          <span className="block text-[11px] font-bold uppercase tracking-wider text-[#475569]">
             Database Pipeline • Integrasi Berkas Massal
           </span>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[#17345b]">
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#0f172a]">
             Bulk Import Data Akademik
           </h1>
-          <p className="mt-0.5 text-xs text-[#68777c]">
+          <p className="mt-0.5 text-xs text-[#475569]">
             Unggah dan sinkronkan data siswa, guru, serta rombel secara massal
             via format CSV atau Excel.
           </p>
@@ -330,7 +330,7 @@ export default function ImportDataPage() {
         <button
           type="button"
           onClick={handleDownloadTemplate}
-          className="inline-flex items-center gap-1.5 self-start rounded-full bg-[#e9eef3] px-4 py-2 text-xs font-bold text-[#17345b] shadow-[3px_3px_7px_#cbd3db,-3px_-3px_7px_#fff] transition hover:text-[#102743] sm:self-auto"
+          className="inline-flex items-center gap-1.5 self-start rounded-full bg-[#e8ecf2] px-4 py-2 text-xs font-bold text-[#0f172a] shadow-[3px_3px_7px_#c8cfd8,-3px_-3px_7px_#fff] transition hover:text-[#0f172a] sm:self-auto"
         >
           <Download size={14} />
           Unduh Template {currentConfig.label}
@@ -353,20 +353,20 @@ export default function ImportDataPage() {
               }}
               className={`rounded-2xl p-4 text-left transition-all ${
                 isSelected
-                  ? "bg-[#17345b] text-white shadow-[4px_4px_10px_#cbd3db]"
-                  : "bg-[#e9eef3] text-[#20272d] shadow-[5px_5px_12px_#cbd3db,-5px_-5px_12px_#fff] hover:-translate-y-0.5"
+                  ? "bg-[#2563eb] text-white shadow-[4px_4px_10px_#c8cfd8]"
+                  : "bg-[#e8ecf2] text-[#0f172a] shadow-[5px_5px_12px_#c8cfd8,-5px_-5px_12px_#fff] hover:-translate-y-0.5"
               }`}
             >
               <div className="flex items-center justify-between">
                 <FileSpreadsheet
                   size={22}
-                  className={isSelected ? "text-[#93c5fd]" : "text-[#17345b]"}
+                  className={isSelected ? "text-[#93c5fd]" : "text-[#0f172a]"}
                 />
                 <span
                   className={`rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase ${
                     isSelected
                       ? "bg-white/20 text-white"
-                      : "bg-[#dbe8f5] text-[#17345b]"
+                      : "bg-[#dbe8f5] text-[#0f172a]"
                   }`}
                 >
                   {type}
@@ -376,7 +376,7 @@ export default function ImportDataPage() {
                 {cfg.label}
               </strong>
               <span
-                className={`text-[11px] ${isSelected ? "text-slate-300" : "text-[#718086]"}`}
+                className={`text-[11px] ${isSelected ? "text-[#94a3b8]" : "text-[#64748b]"}`}
               >
                 Format CSV / XLSX Terstruktur
               </span>
@@ -387,22 +387,22 @@ export default function ImportDataPage() {
 
       {/* FEEDBACK ALERT */}
       {feedback && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#dff4ed] px-4 py-3 text-xs font-semibold text-[#087b79] shadow-sm">
+        <div className="flex items-center gap-2 rounded-2xl bg-[#dbeafe] px-4 py-3 text-xs font-semibold text-[#2563eb] shadow-[3px_3px_6px_#c8cfd8,-3px_-3px_6px_#ffffff]">
           <CheckCircle2 size={16} />
           <span>{feedback}</span>
         </div>
       )}
 
       {/* DRAG & DROP FILE UPLOAD AREA */}
-      <div className="rounded-[28px] bg-[#e9eef3] p-6 shadow-[6px_6px_14px_#cbd3db,-6px_-6px_14px_#fff] sm:p-8">
-        <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#b8c6cf] bg-[#edf2f6] p-8 text-center shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff] cursor-pointer transition hover:border-[#17345b]">
-          <div className="grid h-14 w-14 place-items-center rounded-full bg-[#e9eef3] text-[#17345b] shadow-[3px_3px_7px_#cbd3db,-3px_-3px_7px_#fff]">
+      <div className="rounded-[28px] bg-[#e8ecf2] p-6 shadow-[6px_6px_14px_#c8cfd8,-6px_-6px_14px_#fff] sm:p-8">
+        <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#c8cfd8] bg-[#e8ecf2] p-8 text-center shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff] cursor-pointer transition hover:border-[#2563eb]">
+          <div className="grid h-14 w-14 place-items-center rounded-full bg-[#e8ecf2] text-[#0f172a] shadow-[3px_3px_7px_#c8cfd8,-3px_-3px_7px_#fff]">
             <Upload size={24} />
           </div>
-          <strong className="mt-3 text-sm font-extrabold text-[#20272d]">
+          <strong className="mt-3 text-sm font-extrabold text-[#0f172a]">
             Pilih berkas CSV atau seret ke area ini
           </strong>
-          <span className="mt-0.5 text-xs text-[#68777c]">
+          <span className="mt-0.5 text-xs text-[#475569]">
             Target Impor: <b>{currentConfig.label}</b> (Maksimal 5MB per berkas)
           </span>
 
@@ -419,14 +419,14 @@ export default function ImportDataPage() {
         </label>
 
         {selectedFile && (
-          <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-[#e9eef3] p-3 shadow-[2px_2px_5px_#cbd3db,-2px_-2px_5px_#fff]">
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-[#e8ecf2] p-3 shadow-[2px_2px_5px_#c8cfd8,-2px_-2px_5px_#fff]">
             <div className="flex min-w-0 items-center gap-2.5">
-              <FileText size={18} className="shrink-0 text-[#087b79]" />
+              <FileText size={18} className="shrink-0 text-[#2563eb]" />
               <div className="min-w-0">
-                <strong className="block truncate text-xs font-bold text-[#20272d]">
+                <strong className="block truncate text-xs font-bold text-[#0f172a]">
                   {selectedFile.name}
                 </strong>
-                <span className="text-[10px] text-[#68777c]">
+                <span className="text-[10px] text-[#475569]">
                   {(selectedFile.size / 1024).toFixed(1)} KB • Siap diproses
                 </span>
               </div>
@@ -437,7 +437,7 @@ export default function ImportDataPage() {
                 setSelectedFile(null);
                 setParsedRows([]);
               }}
-              className="text-[#c0392b] hover:text-[#991b1b]"
+              className="text-[#e11d48] hover:text-[#991b1b]"
             >
               <Trash2 size={16} />
             </button>
@@ -447,25 +447,25 @@ export default function ImportDataPage() {
 
       {/* PRATINJAU DATA HASIL PARSE */}
       {parsedRows.length > 0 && (
-        <div className="rounded-[28px] bg-[#e9eef3] p-5 shadow-[6px_6px_14px_#cbd3db,-6px_-6px_14px_#fff] sm:p-7 space-y-4">
-          <div className="flex flex-col gap-2 pb-4 border-b border-[#d8e1e8] sm:flex-row sm:items-center sm:justify-between">
+        <div className="rounded-[28px] bg-[#e8ecf2] p-5 shadow-[6px_6px_14px_#c8cfd8,-6px_-6px_14px_#fff] sm:p-7 space-y-4">
+          <div className="flex flex-col gap-2 pb-4 border-b border-[#d5dce6] sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-sm font-extrabold text-[#17345b]">
+              <h2 className="text-sm font-extrabold text-[#0f172a]">
                 Pratinjau & Validasi Baris Data ({parsedRows.length} Baris
                 Terdeteksi)
               </h2>
-              <span className="text-[11px] text-[#68777c]">
+              <span className="text-[11px] text-[#475569]">
                 Baris bertanda merah wajib diperbaiki di berkas sumber sebelum
                 diimpor.
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-[#dcebea] px-2.5 py-0.5 text-[10px] font-bold text-[#087b79]">
+              <span className="rounded-full bg-[#dbeafe] px-2.5 py-0.5 text-[10px] font-bold text-[#2563eb]">
                 {validCount} Siap Impor
               </span>
               {invalidCount > 0 && (
-                <span className="rounded-full bg-[#fadbd8] px-2.5 py-0.5 text-[10px] font-bold text-[#c0392b]">
+                <span className="rounded-full bg-[#fadbd8] px-2.5 py-0.5 text-[10px] font-bold text-[#e11d48]">
                   {invalidCount} Galat Validasi
                 </span>
               )}
@@ -475,7 +475,7 @@ export default function ImportDataPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-left">
               <thead>
-                <tr className="border-b border-[#d8e1e8] text-[10px] font-extrabold uppercase tracking-wider text-[#68777c]">
+                <tr className="border-b border-[#d5dce6] text-[10px] font-extrabold uppercase tracking-wider text-[#475569]">
                   <th className="py-2.5 px-3">{currentConfig.columns[0]}</th>
                   <th className="py-2.5 px-3">{currentConfig.columns[1]}</th>
                   <th className="py-2.5 px-2 text-center">
@@ -487,31 +487,31 @@ export default function ImportDataPage() {
                   <th className="py-2.5 px-3 text-center">Status Validasi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#dce4ea] text-xs">
+              <tbody className="divide-y divide-[#d5dce6] text-xs">
                 {parsedRows.map((row) => (
                   <tr
                     key={row.id}
                     className={`transition ${row.isValid ? "hover:bg-white/30" : "bg-[#fadbd8]/40"}`}
                   >
-                    <td className="py-3 px-3 font-bold text-[#20272d]">
+                    <td className="py-3 px-3 font-bold text-[#0f172a]">
                       {row.col1}
                     </td>
-                    <td className="py-3 px-3 font-semibold text-[#17345b]">
+                    <td className="py-3 px-3 font-semibold text-[#0f172a]">
                       {row.col2}
                     </td>
-                    <td className="py-3 px-2 text-center font-medium text-[#68777c]">
+                    <td className="py-3 px-2 text-center font-medium text-[#475569]">
                       {row.col3}
                     </td>
-                    <td className="py-3 px-2 text-center font-medium text-[#68777c]">
+                    <td className="py-3 px-2 text-center font-medium text-[#475569]">
                       {row.col4}
                     </td>
                     <td className="py-3 px-3 text-center">
                       {row.isValid ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#dcebea] px-2 py-0.5 text-[10px] font-bold text-[#087b79]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#dbeafe] px-2 py-0.5 text-[10px] font-bold text-[#2563eb]">
                           <CheckCircle2 size={11} /> Valid
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#fadbd8] px-2 py-0.5 text-[10px] font-bold text-[#c0392b]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#fadbd8] px-2 py-0.5 text-[10px] font-bold text-[#e11d48]">
                           <AlertTriangle size={11} /> {row.errorNote}
                         </span>
                       )}
@@ -523,8 +523,8 @@ export default function ImportDataPage() {
           </div>
 
           {/* COMMIT ACTION BUTTONS */}
-          <div className="flex flex-col gap-3 border-t border-[#d8e1e8] pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <span className="text-[11px] text-[#68777c]">
+          <div className="flex flex-col gap-3 border-t border-[#d5dce6] pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-[11px] text-[#475569]">
               Hanya {validCount} baris valid yang akan dimasukkan ke database.
             </span>
 
@@ -532,7 +532,7 @@ export default function ImportDataPage() {
               type="button"
               disabled={validCount === 0 || isProcessing}
               onClick={handleCommitImport}
-              className="inline-flex items-center justify-center gap-1.5 self-start rounded-full bg-[#17345b] px-6 py-2.5 text-xs font-bold text-white shadow-[3px_3px_7px_#cbd3db] transition hover:bg-[#102743] disabled:opacity-50 sm:self-auto"
+              className="inline-flex items-center justify-center gap-1.5 self-start rounded-full bg-[#2563eb] px-6 py-2.5 text-xs font-bold text-white shadow-[3px_3px_7px_#c8cfd8] transition hover:bg-[#1d4ed8] disabled:opacity-50 sm:self-auto"
             >
               <Database size={14} />
               {isProcessing

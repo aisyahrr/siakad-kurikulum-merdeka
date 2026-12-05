@@ -4,9 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Attendance;
 use App\Models\AttendanceSession;
+use App\Models\LeaveRequest;
 use App\Models\SchoolClass;
+use App\Models\Student;
+use App\Models\StudentAttendance;
 use App\Models\Subject;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class AttendanceController extends Controller
@@ -95,13 +100,120 @@ class AttendanceController extends Controller
     {
         $student = $request->user()->student;
 
-        $attendances = Attendance::with(['attendanceSession.subject', 'attendanceSession.schoolClass'])
-            ->when($student, fn($q) => $q->where('student_id', $student->id))
-            ->orderBy('created_at', 'desc')
+        if (! $student) {
+            return Inertia::render('siswa/PresensiPage', ['error' => 'Data profil siswa tidak ditemukan.']);
+        }
+
+        $attendances = StudentAttendance::with(['attendanceSession.teachingAssignment.subject'])
+            ->where('student_id', $student->id)
+            ->orderByDesc('created_at')
+            ->get();
+
+        $leaveRequests = LeaveRequest::with('student.user')
+            ->where('student_id', $student->id)
+            ->latest()
             ->get();
 
         return Inertia::render('siswa/PresensiPage', [
-            'dbAttendances' => $attendances,
+            'dbAttendances' => $attendances->map(function ($att) {
+                return [
+                    'id' => $att->id,
+                    'date' => $att->attendanceSession?->attendance_date?->format('Y-m-d'),
+                    'subject' => $att->attendanceSession->teachingAssignment->subject->name ?? '-',
+                    'status' => $att->status,
+                    'notes' => $att->notes,
+                ];
+            }),
+            'dbLeaveRequests' => $this->mapLeaveRequests($leaveRequests),
         ]);
+    }
+
+    public function parentAttendance(Request $request)
+    {
+        $user = $request->user();
+        $child = $user->parent?->students()->with('user')->first()
+            ?? Student::where('parent_user_id', $user->id)->with('user')->first();
+
+        if (! $child) {
+            return Inertia::render('orangtua/PresensiAnakPage', [
+                'studentInfo' => null,
+                'attendanceStats' => $this->buildAttendanceStats(collect()),
+                'dbLeaveRequests' => [],
+            ]);
+        }
+
+        $attendances = StudentAttendance::where('student_id', $child->id)->get();
+
+        $leaveRequests = LeaveRequest::with('student.user')
+            ->where('student_id', $child->id)
+            ->latest()
+            ->get();
+
+        $currentClass = $child->currentClass();
+
+        return Inertia::render('orangtua/PresensiAnakPage', [
+            'studentInfo' => [
+                'name' => $child->user?->name ?? 'Siswa',
+                'nisn' => $child->nisn,
+                'rombel' => $currentClass?->name ?? '-',
+            ],
+            'attendanceStats' => $this->buildAttendanceStats($attendances),
+            'dbLeaveRequests' => $this->mapLeaveRequests($leaveRequests),
+        ]);
+    }
+
+    /**
+     * @param  Collection<int, StudentAttendance>  $attendances
+     * @return array<string, int|float>
+     */
+    private function buildAttendanceStats($attendances): array
+    {
+        $hadir = $attendances->whereIn('status', ['present', 'late'])->count();
+        $izin = $attendances->where('status', 'permission')->count();
+        $sakit = $attendances->where('status', 'sick')->count();
+        $alpa = $attendances->where('status', 'absent')->count();
+        $total = $attendances->count();
+
+        return [
+            'hadir' => $hadir,
+            'izin' => $izin,
+            'sakit' => $sakit,
+            'alpa' => $alpa,
+            'totalSessions' => $total,
+            'rate' => $total > 0 ? round(($hadir / $total) * 100, 1) : 0.0,
+        ];
+    }
+
+    /**
+     * @param  Collection<int, LeaveRequest>  $leaveRequests
+     * @return array<int, array<string, mixed>>
+     */
+    private function mapLeaveRequests($leaveRequests): array
+    {
+        return $leaveRequests->map(function (LeaveRequest $leaveRequest) {
+            $start = $leaveRequest->start_date;
+            $end = $leaveRequest->end_date;
+
+            $dateRange = $start?->translatedFormat('d F Y') ?? '-';
+
+            if ($end && $start && ! $end->isSameDay($start)) {
+                $dateRange .= ' - '.$end->translatedFormat('d F Y');
+            }
+
+            return [
+                'id' => $leaveRequest->id,
+                'studentName' => $leaveRequest->student?->user?->name,
+                'nisn' => $leaveRequest->student?->nisn,
+                'category' => $leaveRequest->category,
+                'date' => $start?->format('Y-m-d'),
+                'dateRange' => $dateRange,
+                'reason' => $leaveRequest->reason,
+                'documentFile' => $leaveRequest->attachment_name ?? 'Tidak ada lampiran',
+                'attachmentUrl' => $leaveRequest->attachment_path
+                    ? Storage::disk('public')->url($leaveRequest->attachment_path)
+                    : null,
+                'status' => $leaveRequest->status,
+            ];
+        })->values()->all();
     }
 }

@@ -6,57 +6,86 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Carbon;
+use Spatie\Permission\Traits\HasRoles;
 
-/**
- * @property int $id
- * @property string $name
- * @property string $email
- * @property Carbon|null $email_verified_at
- * @property string $password
- * @property string|null $two_factor_secret
- * @property string|null $two_factor_recovery_codes
- * @property Carbon|null $two_factor_confirmed_at
- * @property string|null $remember_token
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
- */
-#[Fillable(['name', 'username', 'email', 'password', 'role', 'identifier', 'is_active', 'last_login_at'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Fillable([
+    'name',
+    'email',
+    'password',
+    'avatar',
+    'is_active',
+    'role',
+])]
+#[Hidden([
+    'password',
+    'remember_token',
+])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, HasRoles;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    protected $appends = ['avatar_url'];
+
+    public function getAvatarUrlAttribute(): ?string
+    {
+        return $this->avatar ? asset('storage/' . $this->avatar) : null;
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(function (User $user) {
+            if (! $user->role) {
+                return;
+            }
+
+            $role = \Spatie\Permission\Models\Role::findOrCreate(
+                $user->role,
+                'web'
+            );
+
+            if (! $user->hasRole($role)) {
+                $user->syncRoles([$role]);
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
-            'last_login_at' => 'datetime',
             'is_active' => 'boolean',
             'password' => 'hashed',
         ];
     }
 
-    public function teacher()
+    public function teacher(): HasOne
     {
         return $this->hasOne(Teacher::class);
     }
 
-    public function student()
+    public function student(): HasOne
     {
         return $this->hasOne(Student::class);
     }
 
-    public function children()
+    public function parent(): HasOne
     {
-        return $this->hasMany(Student::class, 'parent_user_id');
+        return $this->hasOne(ParentModel::class);
+    }
+
+    public function homePath(): ?string
+    {
+        return match (true) {
+            $this->hasRole('admin') => '/admin',
+            $this->hasRole('guru') => '/guru',
+            $this->hasRole('wali-kelas') => '/wali-kelas',
+            $this->hasRole('siswa') => '/siswa',
+            $this->hasRole('orangtua') => '/orang-tua',
+            default => null,
+        };
     }
 }

@@ -113,13 +113,13 @@ export default function PengaturanAdminPage({
       {/* HEADER SECTION */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="block text-[11px] font-bold uppercase tracking-wider text-[#68777c]">
+          <span className="block text-[11px] font-bold uppercase tracking-wider text-[#475569]">
             Parameter Sistem • Kontrol Pusat
           </span>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[#17345b]">
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#0f172a]">
             Pengaturan & Konfigurasi Sistem
           </h1>
-          <p className="mt-0.5 text-xs text-[#68777c]">
+          <p className="mt-0.5 text-xs text-[#475569]">
             Konfigurasi tahun ajaran, kunci entri nilai rapor, profil lembaga, dan pemeliharaan server.
           </p>
         </div>
@@ -128,7 +128,7 @@ export default function PengaturanAdminPage({
           type="button"
           onClick={handleBackupDatabase}
           disabled={isSaving}
-          className="inline-flex items-center gap-1.5 self-start rounded-full bg-[#e9eef3] px-4 py-2 text-xs font-bold text-[#17345b] shadow-[3px_3px_7px_#cbd3db,-3px_-3px_7px_#fff] transition hover:text-[#102743] sm:self-auto disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 self-start rounded-full bg-[#e8ecf2] px-4 py-2 text-xs font-bold text-[#0f172a] shadow-[3px_3px_7px_#c8cfd8,-3px_-3px_7px_#fff] transition hover:text-[#0f172a] sm:self-auto disabled:opacity-50"
         >
           <Database size={14} className={isSaving ? "animate-spin" : ""} />
           {isSaving ? "Memuat Ulang..." : "Muat Ulang Konfigurasi"}
@@ -142,31 +142,31 @@ export default function PengaturanAdminPage({
             label: "Tahun Ajaran Aktif",
             value: academicYear,
             sub: `Semester ${semester}`,
-            colorText: "text-[#17345b]",
+            colorText: "text-[#0f172a]",
           },
           {
             label: "Status Entri Nilai",
             value: isGradeEntryLocked ? "Terkunci" : "Terbuka",
             sub: isGradeEntryLocked ? "Guru Tidak Dapat Mengubah Nilai" : "Guru Bebas Melakukan Asesmen",
-            colorText: isGradeEntryLocked ? "text-[#c0392b]" : "text-[#087b79]",
+            colorText: isGradeEntryLocked ? "text-[#e11d48]" : "text-[#2563eb]",
             isAlert: isGradeEntryLocked,
           },
           {
             label: "Standar Acuan KKTP",
             value: `${globalKKTP} Poin`,
             sub: "Ambang Batas Nilai Rapor",
-            colorText: "text-[#17345b]",
+            colorText: "text-[#0f172a]",
           },
           {
             label: "Batas Minimum Presensi",
             value: `${minAttendanceWarning}%`,
             sub: "Pemicu Early Warning Wali Kelas",
-            colorText: "text-[#087b79]",
+            colorText: "text-[#2563eb]",
           },
         ].map((item) => (
           <div
             key={item.label}
-            className={`rounded-2xl bg-[#e9eef3] p-4 shadow-[5px_5px_12px_#cbd3db,-5px_-5px_12px_#fff] ${
+            className={`rounded-2xl bg-[#e8ecf2] p-4 shadow-[5px_5px_12px_#c8cfd8,-5px_-5px_12px_#fff] ${
               item.isAlert ? "border-l-4 border-[#ef4444]" : ""
             }`}
           >
@@ -176,7 +176,7 @@ export default function PengaturanAdminPage({
             <strong className={`mt-1 block text-2xl font-black ${item.colorText}`}>
               {item.value}
             </strong>
-            <span className={`text-[10px] ${item.isAlert ? "text-[#c0392b]" : "text-[#718086]"}`}>
+            <span className={`text-[10px] ${item.isAlert ? "text-[#e11d48]" : "text-[#64748b]"}`}>
               {item.sub}
             </span>
           </div>
@@ -185,7 +185,7 @@ export default function PengaturanAdminPage({
 
       {/* FEEDBACK ALERT */}
       {feedback && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#dff4ed] px-4 py-3 text-xs font-semibold text-[#087b79] shadow-sm">
+        <div className="flex items-center gap-2 rounded-2xl bg-[#dbeafe] px-4 py-3 text-xs font-semibold text-[#2563eb] shadow-[3px_3px_6px_#c8cfd8,-3px_-3px_6px_#ffffff]">
           <CheckCircle2 size={16} />
           <span>{feedback}</span>
         </div>
@@ -193,16 +193,16 @@ export default function PengaturanAdminPage({
 
       <form onSubmit={handleSaveSettings} className="space-y-6">
         {/* PANEL 1: PERIODE AKADEMIK & KUNCI NILAI */}
-        <div className="rounded-[28px] bg-[#e9eef3] p-5 shadow-[6px_6px_14px_#cbd3db,-6px_-6px_14px_#fff] sm:p-7 space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-[#d8e1e8]">
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#dbe8f5] text-[#17345b]">
+        <div className="rounded-[28px] bg-[#e8ecf2] p-5 shadow-[6px_6px_14px_#c8cfd8,-6px_-6px_14px_#fff] sm:p-7 space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-[#d5dce6]">
+            <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#dbe8f5] text-[#0f172a]">
               <Calendar size={17} />
             </span>
             <div>
-              <h2 className="text-sm font-extrabold text-[#17345b]">
+              <h2 className="text-sm font-extrabold text-[#0f172a]">
                 Periode Akademik & Batas Waktu Nilai Rapor
               </h2>
-              <span className="text-[11px] text-[#68777c]">
+              <span className="text-[11px] text-[#475569]">
                 Mengatur semester yang sedang berjalan dan penguncian masal nilai rapor.
               </span>
             </div>
@@ -210,22 +210,22 @@ export default function PengaturanAdminPage({
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="block text-xs font-bold text-[#17345b]">Tahun Ajaran</label>
+              <label className="block text-xs font-bold text-[#0f172a]">Tahun Ajaran</label>
               <input
                 type="text"
                 value={academicYear}
                 onChange={(e) => setAcademicYear(e.target.value)}
-                className="mt-1 w-full rounded-2xl bg-[#edf2f6] p-2.5 text-xs font-bold text-[#20272d] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff] outline-none"
+                className="mt-1 w-full rounded-2xl bg-[#e8ecf2] p-2.5 text-xs font-bold text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff] outline-none"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#17345b]">Semester Aktif</label>
+              <label className="block text-xs font-bold text-[#0f172a]">Semester Aktif</label>
               <select
                 value={semester}
                 onChange={(e) => setSemester(e.target.value as "Ganjil" | "Genap")}
-                className="mt-1 w-full rounded-2xl bg-[#edf2f6] p-2.5 text-xs font-bold text-[#20272d] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff] outline-none"
+                className="mt-1 w-full rounded-2xl bg-[#e8ecf2] p-2.5 text-xs font-bold text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff] outline-none"
               >
                 <option value="Ganjil">Semester Ganjil (1)</option>
                 <option value="Genap">Semester Genap (2)</option>
@@ -233,47 +233,47 @@ export default function PengaturanAdminPage({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#17345b]">Standar KKTP Minimum</label>
+              <label className="block text-xs font-bold text-[#0f172a]">Standar KKTP Minimum</label>
               <input
                 type="number"
                 value={globalKKTP}
                 onChange={(e) => setGlobalKKTP(Number(e.target.value))}
                 min="50"
                 max="100"
-                className="mt-1 w-full rounded-2xl bg-[#edf2f6] p-2.5 text-xs font-bold text-[#20272d] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff] outline-none"
+                className="mt-1 w-full rounded-2xl bg-[#e8ecf2] p-2.5 text-xs font-bold text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff] outline-none"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#17345b]">Pemicu Early Warning Presensi (%)</label>
+              <label className="block text-xs font-bold text-[#0f172a]">Pemicu Early Warning Presensi (%)</label>
               <input
                 type="number"
                 value={minAttendanceWarning}
                 onChange={(e) => setMinAttendanceWarning(Number(e.target.value))}
                 min="50"
                 max="95"
-                className="mt-1 w-full rounded-2xl bg-[#edf2f6] p-2.5 text-xs font-bold text-[#20272d] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff] outline-none"
+                className="mt-1 w-full rounded-2xl bg-[#e8ecf2] p-2.5 text-xs font-bold text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff] outline-none"
                 required
               />
             </div>
           </div>
 
           {/* TOGGLE LOCK RAPOR NILAI */}
-          <div className="flex flex-col gap-3 rounded-2xl bg-[#edf2f6] p-4 shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff] sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-2xl bg-[#e8ecf2] p-4 shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff] sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <span
                 className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
-                  isGradeEntryLocked ? "bg-[#fadbd8] text-[#c0392b]" : "bg-[#dcebea] text-[#087b79]"
+                  isGradeEntryLocked ? "bg-[#fadbd8] text-[#e11d48]" : "bg-[#dbeafe] text-[#2563eb]"
                 }`}
               >
                 {isGradeEntryLocked ? <Lock size={18} /> : <Unlock size={18} />}
               </span>
               <div>
-                <strong className="block text-xs font-bold text-[#20272d]">
+                <strong className="block text-xs font-bold text-[#0f172a]">
                   Kunci Entri Nilai Asesmen Seluruh Guru (Finalisasi Rapor)
                 </strong>
-                <span className="text-[11px] text-[#68777c]">
+                <span className="text-[11px] text-[#475569]">
                   Saat terkunci, guru pengampu tidak dapat menambah atau mengubah nilai formatif, STS, maupun SAS.
                 </span>
               </div>
@@ -282,10 +282,10 @@ export default function PengaturanAdminPage({
             <button
               type="button"
               onClick={() => setIsGradeEntryLocked(!isGradeEntryLocked)}
-              className={`rounded-full px-4 py-1.5 text-xs font-bold transition shadow-sm ${
+              className={`rounded-full px-4 py-1.5 text-xs font-bold transition shadow-[3px_3px_6px_#c8cfd8,-3px_-3px_6px_#ffffff] ${
                 isGradeEntryLocked
-                  ? "bg-[#c0392b] text-white hover:bg-[#a93226]"
-                  : "bg-[#087b79] text-white hover:bg-[#066361]"
+                  ? "bg-[#e11d48] text-white hover:bg-[#be123c]"
+                  : "bg-[#2563eb] text-white hover:bg-[#1d4ed8]"
               }`}
             >
               {isGradeEntryLocked ? "Buka Kunci Entri" : "Kunci Nilai Sekarang"}
@@ -294,16 +294,16 @@ export default function PengaturanAdminPage({
         </div>
 
         {/* PANEL 2: PROFIL LEMBAGA PENDIDIKAN */}
-        <div className="rounded-[28px] bg-[#e9eef3] p-5 shadow-[6px_6px_14px_#cbd3db,-6px_-6px_14px_#fff] sm:p-7 space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-[#d8e1e8]">
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#dbe8f5] text-[#17345b]">
+        <div className="rounded-[28px] bg-[#e8ecf2] p-5 shadow-[6px_6px_14px_#c8cfd8,-6px_-6px_14px_#fff] sm:p-7 space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-[#d5dce6]">
+            <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#dbe8f5] text-[#0f172a]">
               <School size={17} />
             </span>
             <div>
-              <h2 className="text-sm font-extrabold text-[#17345b]">
+              <h2 className="text-sm font-extrabold text-[#0f172a]">
                 Profil Satuan Pendidikan & Data Kop Surat
               </h2>
-              <span className="text-[11px] text-[#68777c]">
+              <span className="text-[11px] text-[#475569]">
                 Informasi ini ditampilkan pada lembar pratinjau cetak rapor digital dan surat edaran.
               </span>
             </div>
@@ -311,79 +311,79 @@ export default function PengaturanAdminPage({
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
-              <label className="block text-xs font-bold text-[#17345b]">Nama Satuan Pendidikan</label>
+              <label className="block text-xs font-bold text-[#0f172a]">Nama Satuan Pendidikan</label>
               <input
                 type="text"
                 value={schoolProfile.name}
                 onChange={(e) => setSchoolProfile({ ...schoolProfile, name: e.target.value })}
-                className="mt-1 w-full rounded-2xl bg-[#edf2f6] p-2.5 text-xs font-bold text-[#20272d] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff] outline-none"
+                className="mt-1 w-full rounded-2xl bg-[#e8ecf2] p-2.5 text-xs font-bold text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff] outline-none"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#17345b]">NPSN Resmi</label>
+              <label className="block text-xs font-bold text-[#0f172a]">NPSN Resmi</label>
               <input
                 type="text"
                 value={schoolProfile.npsn}
                 onChange={(e) => setSchoolProfile({ ...schoolProfile, npsn: e.target.value })}
-                className="mt-1 w-full rounded-2xl bg-[#edf2f6] p-2.5 text-xs font-bold text-[#20272d] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff] outline-none"
+                className="mt-1 w-full rounded-2xl bg-[#e8ecf2] p-2.5 text-xs font-bold text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff] outline-none"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#17345b]">Akreditasi Sekolah</label>
+              <label className="block text-xs font-bold text-[#0f172a]">Akreditasi Sekolah</label>
               <input
                 type="text"
                 value={schoolProfile.akreditasi}
                 onChange={(e) => setSchoolProfile({ ...schoolProfile, akreditasi: e.target.value })}
-                className="mt-1 w-full rounded-2xl bg-[#edf2f6] p-2.5 text-xs font-bold text-[#20272d] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff] outline-none"
+                className="mt-1 w-full rounded-2xl bg-[#e8ecf2] p-2.5 text-xs font-bold text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff] outline-none"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#17345b]">Nama Kepala Sekolah</label>
+              <label className="block text-xs font-bold text-[#0f172a]">Nama Kepala Sekolah</label>
               <input
                 type="text"
                 value={schoolProfile.headmaster}
                 onChange={(e) => setSchoolProfile({ ...schoolProfile, headmaster: e.target.value })}
-                className="mt-1 w-full rounded-2xl bg-[#edf2f6] p-2.5 text-xs font-bold text-[#20272d] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff] outline-none"
+                className="mt-1 w-full rounded-2xl bg-[#e8ecf2] p-2.5 text-xs font-bold text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff] outline-none"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#17345b]">NIP Kepala Sekolah</label>
+              <label className="block text-xs font-bold text-[#0f172a]">NIP Kepala Sekolah</label>
               <input
                 type="text"
                 value={schoolProfile.nipHeadmaster}
                 onChange={(e) => setSchoolProfile({ ...schoolProfile, nipHeadmaster: e.target.value })}
-                className="mt-1 w-full rounded-2xl bg-[#edf2f6] p-2.5 text-xs font-bold text-[#20272d] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff] outline-none"
+                className="mt-1 w-full rounded-2xl bg-[#e8ecf2] p-2.5 text-xs font-bold text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff] outline-none"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#17345b]">Nomor Telepon Kantor</label>
+              <label className="block text-xs font-bold text-[#0f172a]">Nomor Telepon Kantor</label>
               <input
                 type="text"
                 value={schoolProfile.phone}
                 onChange={(e) => setSchoolProfile({ ...schoolProfile, phone: e.target.value })}
-                className="mt-1 w-full rounded-2xl bg-[#edf2f6] p-2.5 text-xs font-bold text-[#20272d] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff] outline-none"
+                className="mt-1 w-full rounded-2xl bg-[#e8ecf2] p-2.5 text-xs font-bold text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff] outline-none"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#17345b]">Alamat Lengkap Instansi</label>
+            <label className="block text-xs font-bold text-[#0f172a]">Alamat Lengkap Instansi</label>
             <input
               type="text"
               value={schoolProfile.address}
               onChange={(e) => setSchoolProfile({ ...schoolProfile, address: e.target.value })}
-              className="mt-1 w-full rounded-2xl bg-[#edf2f6] p-2.5 text-xs text-[#20272d] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff] outline-none"
+              className="mt-1 w-full rounded-2xl bg-[#e8ecf2] p-2.5 text-xs text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff] outline-none"
               required
             />
           </div>
@@ -394,7 +394,7 @@ export default function PengaturanAdminPage({
           <button
             type="submit"
             disabled={isSaving}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#17345b] px-6 py-2.5 text-xs font-bold text-white shadow-[3px_3px_7px_#cbd3db] transition hover:bg-[#102743] disabled:opacity-50">
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#2563eb] px-6 py-2.5 text-xs font-bold text-white shadow-[3px_3px_7px_#c8cfd8] transition hover:bg-[#1d4ed8] disabled:opacity-50">
             <Save size={14} />
             {isSaving ? "Menyimpan..." : "Simpan Seluruh Pengaturan"}
           </button>

@@ -18,13 +18,18 @@ class AuthenticatedSessionController extends Controller
             'password' => ['required'],
         ]);
 
-        $throttleKey = Str::transliterate(Str::lower($request->input('email')).'|'.$request->ip());
+        $throttleKey = Str::transliterate(
+            Str::lower($request->input('email')) . '|' . $request->ip()
+        );
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             abort(429);
         }
 
-        $candidate = \App\Models\User::where('email', $credentials['email'])->first();
+        $candidate = \App\Models\User::where(
+            'email',
+            $credentials['email']
+        )->first();
 
         if ($candidate && ! $candidate->is_active) {
             throw ValidationException::withMessages([
@@ -32,8 +37,9 @@ class AuthenticatedSessionController extends Controller
             ]);
         }
 
-        if (!Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             RateLimiter::hit($throttleKey);
+
             throw ValidationException::withMessages([
                 'email' => 'Email atau password salah.',
             ]);
@@ -43,17 +49,9 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        $user = Auth::user();
-        $user->forceFill(['last_login_at' => now()])->save();
+        $user = $request->user();
 
-        return match ($user->role) {
-            'admin' => redirect('/admin'),
-            'guru' => redirect('/guru'),
-            'wali-kelas' => redirect('/wali-kelas'),
-            'siswa' => redirect('/siswa'),
-            'orang-tua' => redirect('/orangtua'),
-            default => redirect('/'),
-        };
+        return redirect($user->homePath() ?? '/');
     }
 
     public function destroy(Request $request)

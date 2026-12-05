@@ -13,7 +13,7 @@ class PaymentController extends Controller
     {
         $user = $request->user();
 
-        if ($user->role === 'admin') {
+        if ($user->hasRole('admin')) {
             $query = Payment::with('student.user')->latest();
 
             if ($request->filled('status') && $request->status !== 'Semua') {

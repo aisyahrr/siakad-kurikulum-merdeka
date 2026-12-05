@@ -26,7 +26,7 @@ function ToggleGroup({
       data-variant={variant}
       data-size={size}
       className={cn(
-        "group/toggle-group flex items-center rounded-md data-[variant=outline]:shadow-xs",
+        "group/toggle-group flex items-center rounded-md data-[variant=outline]:shadow-[3px_3px_6px_#c8cfd8,-3px_-3px_6px_#ffffff]",
         className
       )}
       {...props}

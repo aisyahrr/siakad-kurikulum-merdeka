@@ -1,100 +1,114 @@
-# SIAKAD: Sistem Informasi Akademik
+# SIAKAD-App (Sistem Informasi Akademik)
 
-Platform tata kelola pembelajaran dan operasional akademik terpadu berbasis web yang mengadopsi **Kurikulum Merdeka (Fase E & Fase F)**. SIAKAD menghubungkan lima aktor sekolah (Admin, Guru, Wali Kelas, Siswa, dan Orang Tua) dalam satu sistem dengan pemisahan peran yang tegas, *Early Warning System*, dan rapor digital siap cetak.
+Sistem Informasi Akademik berbasis web modern yang dirancang untuk mendukung Kurikulum Merdeka. Dibangun menggunakan **Laravel 13**, **Inertia.js**, **React 19**, **TailwindCSS**, dan **SQLite**.
 
-![React](https://img.shields.io/badge/React-TypeScript-17345b)
-![Tailwind](https://img.shields.io/badge/Tailwind-CSS-087b79)
-![Status](https://img.shields.io/badge/status-in%20development-d97706)
+---
 
-## Fitur Utama
+## 👥 Peran Pengguna (Multi-Role)
 
-- **5 workspace berbasis peran** dengan Role-Based Access Control (Admin, Guru, Wali Kelas, Siswa, Orang Tua).
-- **Penilaian Kurikulum Merdeka**: Formatif (40%), STS (30%), SAS (30%) dengan kalkulasi otomatis dan ketuntasan KKTP (70.0).
-- **Early Warning System** untuk wali kelas: deteksi otomatis siswa berisiko.
-- **Rapor digital** dengan pratinjau cetak A4/Legal, kop sekolah, dan peringkat kelas otomatis.
-- **Presensi per sesi** dan pengajuan izin/sakit mandiri oleh orang tua, dengan verifikasi wali kelas.
-- **Bulk import CSV** dengan validasi baris untuk data siswa, guru, dan rombel.
-- **Grade Entry Freeze**: Admin dapat mengunci input nilai menjelang pencetakan rapor.
-- **Catatan bimbingan & konseling** serta kontak cepat ke orang tua via WhatsApp.
-- **Desain Soft Neumorphism** yang bersih dan konsisten.
+Sistem ini mendukung 5 peran pengguna utama dengan hak akses dan dashboard masing-masing:
 
-## Peran Pengguna
+1. **Administrator (`admin@siakad.test`)**
+   - Mengelola manajemen pengguna (Admin, Guru, Wali Kelas, Siswa, Orang Tua).
+   - Mengelola data master akademik (Tahun Ajaran, Semester, Kelas, Mata Pelajaran).
+   - Penempatan siswa & penugasan mengajar/wali kelas.
+   - Mengelola keuangan / tagihan SPP sekolah dan presensi guru.
 
-| Peran | Fokus | Rute |
-|---|---|---|
-| Admin | Tata kelola sistem & master data | `/admin` |
-| Guru | KBM & asesmen mata pelajaran | `/guru` |
-| Wali Kelas | Pembinaan 1 rombel secara holistik | `/wali-kelas` |
-| Siswa | Belajar mandiri & transparansi capaian | `/siswa` |
-| Orang Tua | Pemantauan perkembangan anak | `/orang-tua` |
+2. **Guru / Pengampu (`guru@siakad.test`)**
+   - Melihat jadwal mengajar.
+   - Mengelola pertemuan kelas (Online / Tatap Muka).
+   - Mengunggah materi pembelajaran per pertemuan.
+   - Membuat kuis/tugas online (Pilihan Ganda & Essay) dan penilaian manual.
+   - Merekam presensi harian siswa.
 
-## Aturan Bisnis
+3. **Wali Kelas (`walikelas@siakad.test`)**
+   - Semua hak akses Guru.
+   - Verifikasi pengajuan izin / sakit siswa.
+   - Manajemen bimbingan konseling.
+   - Rekap nilai dan publikasi rapor siswa.
 
-**Nilai akhir**
+4. **Siswa (`siswa@siakad.test`)**
+   - Melihat dashboard akademik pribadi (GPA, statistik kehadiran, tagihan).
+   - Akses materi pembelajaran dan perpustakaan digital.
+   - Mengerjakan kuis/ujian online.
+   - Mengajukan izin / surat sakit.
+   - Melihat nilai dan rapor digital.
 
-```text
-Nilai Akhir = (0.40 × Formatif) + (0.30 × STS) + (0.30 × SAS)
-```
+5. **Orang Tua (`orangtua@siakad.test`)**
+   - Memantau perkembangan belajar anak (presensi, nilai, rapor).
+   - Mengajukan izin atas nama anak.
+   - Memantau status pembayaran SPP dan tagihan sekolah.
 
-**Tuntas** jika Nilai Akhir ≥ 70.0. Di bawah itu masuk rekomendasi remedial.
+---
 
-**Early Warning System**: siswa diberi tag *Perhatian Khusus / Risiko* bila memenuhi salah satu kondisi:
+## 🔄 Alur Utama Sistem (Workflow)
 
-1. Kehadiran semester < 75%
-2. Ada nilai mata pelajaran < 70.0
-3. 3 sesi Alpa berturut-turut
+### 1. Inisialisasi Akademik (Admin)
+- Admin membuat **Tahun Ajaran** dan mengaktifkannya.
+- Admin membuat **Semester** (Ganjil / Genap).
+- Admin membuat **Kelas** dan menentukan **Wali Kelas**.
+- Admin mendaftarkan akun siswa & guru, lalu memasukkan siswa ke rombel (kelas).
+- Admin membuat **Penugasan Mengajar** (`TeachingAssignment`) yang menghubungkan Guru, Mata Pelajaran, Kelas, dan Semester.
 
-**Freeze Rule**: jika `isGradeEntryLocked = true`, seluruh akses ubah nilai pada modul Guru menjadi *read-only*.
+### 2. Aktivitas Pembelajaran (Guru)
+- Guru membuka menu **Pertemuan** untuk membuat sesi pembelajaran (misal: Pertemuan 1 - Aljabar).
+- Guru mengunggah **Materi Pembelajaran** (PDF/Video) yang terikat pada pertemuan tersebut.
+- Guru memberikan **Kuis / Tugas** atau melakukan penilaian langsung.
+- Guru merekam **Presensi Siswa** per sesi pertemuan.
 
-## Teknologi
+### 3. Monitoring & Administrasi (Wali Kelas & Admin)
+- Wali Kelas memverifikasi **Izin / Sakit** yang diajukan siswa (yang otomatis memperbarui rekap presensi).
+- Wali Kelas merekap nilai dan mempublikasikan **Rapor**.
+- Bagian Keuangan / Admin mencatat **Tagihan SPP** yang otomatis dapat dilihat oleh Orang Tua dan Siswa.
 
-- React + TypeScript
-- React Router (routing per peran dengan `ProtectedRoute` dan `RoleRoute`)
-- Tailwind CSS
+---
 
-## Struktur Proyek
+## 🛠️ Tech Stack
 
-```text
-src/
-├── Components/ui/      # Komponen neumorphic atomik (Card, Button, Modal)
-├── constants/          # roleNavigation.ts: navigasi per peran
-├── layouts/            # Layout tiap peran
-├── Pages/              # auth, admin, guru, wali-kelas, orangtua, siswa
-└── Routes/             # AppRoutes, ProtectedRoute, RoleRoute
-```
+- **Backend:** PHP 8.3+, Laravel 13, Spatie Laravel Permission, Laravel Fortify.
+- **Frontend:** React 19, Inertia.js, TailwindCSS, Lucide Icons, Sonner (Toast).
+- **Database:** SQLite.
+- **Tooling:** Vite, Pest (Testing), Laravel Pint (Code Style).
 
-## Memulai
+---
 
-> Sesuaikan perintah di bawah dengan package manager dan tool build yang kamu pakai.
+## 🚀 Panduan Instalasi & Menjalankan
 
-# Clone repositori
-git clone https://github.com/aisyahrr/siakad-kurikulum-merdeka.git
-cd siakad-kurikulum-merdeka
+1. **Clone repository & Install dependencies PHP:**
+   ```bash
+   composer install
+   ```
+2. **Install dependencies Node.js:**
+   ```bash
+   npm install
+   ```
+3. **Konfigurasi Environment:**
+   Salin `.env.example` menjadi `.env` dan sesuaikan koneksi database.
+4. **Generate App Key:**
+   ```bash
+   php artisan key:generate
+   ```
+5. **Migrasi & Seed Database (Membuat data master & akun demo):**
+   ```bash
+   php artisan migrate:fresh --seed
+   ```
+6. **Compile Frontend Assets (Vite):**
+   ```bash
+   npm run build
+   # atau untuk mode development:
+   npm run dev
+   ```
+7. **Jalankan Server Lokal:**
+   ```bash
+   php artisan serve
+   ```
 
-# Install dependensi
-npm install
+---
 
-# Jalankan mode development
-npm run dev
+## 🔑 Akun Demo (Password: `password`)
 
-# Build untuk produksi
-npm run build
-
-## Dokumentasi
-
-Spesifikasi lengkap produk (modul, skema data, desain sistem, dan routing) ada di [`PRD-SIAKAD.md`](./PRD-SIAKAD.md).
-
-## Roadmap
-
-- [ ] Integrasi backend dan autentikasi
-- [ ] Persistensi data (database)
-- [ ] Ekspor rapor ke PDF
-- [ ] Notifikasi WhatsApp otomatis
-
-## Kontribusi
-
-Kontribusi terbuka. Silakan fork repositori ini, buat branch fitur (`git checkout -b fitur/nama-fitur`), commit perubahanmu, lalu buka Pull Request.
-
-## Lisensi
-
-Tentukan lisensi proyek (misalnya MIT) dan tambahkan berkas `LICENSE`.
+- **Admin:** `admin@siakad.test`
+- **Guru:** `guru@siakad.test`
+- **Wali Kelas:** `walikelas@siakad.test`
+- **Siswa:** `siswa@siakad.test`
+- **Orang Tua:** `orangtua@siakad.test`

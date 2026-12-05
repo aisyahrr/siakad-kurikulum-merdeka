@@ -10,23 +10,28 @@ class Meeting extends Model
 {
     protected $guarded = ['id'];
 
-    public function teacher(): BelongsTo
+    protected function casts(): array
     {
-        return $this->belongsTo(Teacher::class);
+        return [
+            'meeting_date' => 'date',
+        ];
     }
 
-    public function schoolClass(): BelongsTo
+    // Penugasan mengajar
+    public function teachingAssignment(): BelongsTo
     {
-        return $this->belongsTo(SchoolClass::class, 'school_class_id');
+        return $this->belongsTo(TeachingAssignment::class);
     }
 
-    public function subject(): BelongsTo
+    // Materi pembelajaran pada pertemuan
+    public function learningMaterials(): HasMany
     {
-        return $this->belongsTo(Subject::class);
+        return $this->hasMany(Material::class, 'meeting_id');
     }
 
-    public function attendanceSessions(): HasMany
+    // Kuis / Tugas pada pertemuan
+    public function quizzes(): HasMany
     {
-        return $this->hasMany(AttendanceSession::class);
+        return $this->hasMany(Quiz::class, 'meeting_id');
     }
 }

@@ -1,11 +1,10 @@
 <?php
 
-use App\Models\AcademicYear;
+use App\Models\Assessment;
 use App\Models\Grade;
-use App\Models\SchoolClass;
-use App\Models\Student;
+use App\Models\Semester;
 use App\Models\Subject;
-use App\Models\Teacher;
+use App\Models\TeachingAssignment;
 use App\Models\User;
 use Database\Seeders\AcademicMasterSeeder;
 use Database\Seeders\UserSeeder;
@@ -15,46 +14,51 @@ beforeEach(function () {
     $this->seed(AcademicMasterSeeder::class);
 });
 
-test('guru can view gradebook and submit kurikulum merdeka assessments', function () {
+test('guru can view gradebook and submit assessment scores', function () {
     $guru = User::where('email', 'guru@siakad.test')->first();
-    $class12 = SchoolClass::where('name', 'XII MIPA 1')->first();
-    $mat = Subject::where('code', 'MAT-P')->first();
     $siswa = User::where('email', 'siswa@siakad.test')->first();
+    $activeSemester = Semester::where('is_active', true)->first();
+    $mat = Subject::where('code', 'MAT-P')->first();
 
-    // 1. Guru accesses gradebook
-    $response = $this->actingAs($guru)->get(route('guru.nilai', [
-        'class_id' => $class12->id,
-        'subject_id' => $mat->id,
-    ]));
+    $assignment = TeachingAssignment::where('teacher_id', $guru->teacher->id)
+        ->where('subject_id', $mat->id)
+        ->where('semester_id', $activeSemester->id)
+        ->first();
+
+    expect($assignment)->not->toBeNull();
+
+    // 1. Guru accesses gradebook.
+    $response = $this->actingAs($guru)->get(route('guru.nilai'));
     $response->assertOk();
 
-    // 2. Guru submits Kurikulum Merdeka scores
-    // Formatif: 90 (40% = 36), STS: 80 (30% = 24), SAS: 90 (30% = 27) => Overall: 87 (B)
-    $storeResponse = $this->actingAs($guru)->post(route('guru.nilai.store'), [
-        'school_class_id' => $class12->id,
-        'subject_id' => $mat->id,
+    // 2. Guru fetches assessment data for the assignment.
+    $this->actingAs($guru)
+        ->get(route('guru.nilai.data', $assignment))
+        ->assertOk()
+        ->assertJsonStructure(['students', 'assessments']);
+
+    // 3. Guru submits a score for an existing assessment.
+    $assessment = Assessment::where('teaching_assignment_id', $assignment->id)->first();
+    expect($assessment)->not->toBeNull();
+
+    $storeResponse = $this->actingAs($guru)->post(route('guru.nilai.store', $assignment), [
         'grades' => [
             [
                 'student_id' => $siswa->student->id,
-                'assignment' => 90,
-                'midterm' => 80,
-                'final' => 90,
-                'competency_achieved' => 'Memahami konsep dasar limit dan turunan secara optimal.',
-                'competency_improved' => 'Perlu latihan integral parsial berkelanjutan.',
+                'assessment_id' => $assessment->id,
+                'score' => 95,
             ],
         ],
     ]);
 
-    $storeResponse->assertRedirect();
+    $storeResponse->assertOk();
 
     $grade = Grade::where('student_id', $siswa->student->id)
-        ->where('subject_id', $mat->id)
+        ->where('assessment_id', $assessment->id)
         ->first();
 
     expect($grade)->not->toBeNull();
-    expect((float) $grade->overall_score)->toBe(87.0);
-    expect($grade->letter_grade)->toBe('B');
-    expect($grade->competency_achieved)->toContain('limit dan turunan');
+    expect((float) $grade->score)->toBe(95.0);
 });
 
 test('siswa can view their published grades', function () {

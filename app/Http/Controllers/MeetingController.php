@@ -3,8 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Meeting;
-use App\Models\SchoolClass;
-use App\Models\Subject;
+use App\Models\TeachingAssignment;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -14,18 +13,22 @@ class MeetingController extends Controller
     {
         $teacher = $request->user()->teacher;
 
-        $meetings = Meeting::with(['schoolClass', 'subject', 'teacher.user'])
-            ->when($teacher, fn($q) => $q->where('teacher_id', $teacher->id))
-            ->orderBy('date', 'desc')
+        $teachingAssignmentId = $request->query('teaching_assignment_id');
+
+        $meetings = Meeting::with(['teachingAssignment.subject', 'teachingAssignment.schoolClass', 'learningMaterials'])
+            ->when($teacher, fn ($q) => $q->whereHas('teachingAssignment', fn ($ta) => $ta->where('teacher_id', $teacher->id)))
+            ->when($teachingAssignmentId, fn ($q) => $q->where('teaching_assignment_id', $teachingAssignmentId))
+            ->orderBy('meeting_number')
             ->get();
 
-        $classes = SchoolClass::all();
-        $subjects = Subject::all();
+        $teachingAssignments = TeachingAssignment::with(['subject', 'schoolClass'])
+            ->when($teacher, fn ($q) => $q->where('teacher_id', $teacher->id))
+            ->get();
 
         return Inertia::render('guru/PertemuanPage', [
             'dbMeetings' => $meetings,
-            'classes' => $classes,
-            'subjects' => $subjects,
+            'teachingAssignments' => $teachingAssignments,
+            'selectedTeachingAssignmentId' => $teachingAssignmentId,
         ]);
     }
 
@@ -34,18 +37,24 @@ class MeetingController extends Controller
         $teacher = $request->user()->teacher;
 
         $validated = $request->validate([
-            'school_class_id' => 'required|exists:school_classes,id',
-            'subject_id' => 'required|exists:subjects,id',
-            'session_no' => 'required|integer',
+            'teaching_assignment_id' => 'required|exists:teaching_assignments,id',
+            'meeting_number' => 'required|integer|min:1',
             'title' => 'required|string|max:255',
-            'summary' => 'nullable|string',
-            'date' => 'required|date',
-            'status' => 'required|in:Draft,Terbit',
+            'description' => 'nullable|string',
+            'teacher_notes' => 'nullable|string',
+            'meeting_date' => 'required|date',
+            'status' => 'required|in:planned,ongoing,completed,cancelled',
         ]);
 
         if ($teacher) {
-            $validated['teacher_id'] = $teacher->id;
+            // Verify the teaching assignment belongs to this teacher
+            $assignment = TeachingAssignment::find($validated['teaching_assignment_id']);
+            if ($assignment && $assignment->teacher_id !== $teacher->id) {
+                return redirect()->back()->withErrors(['teaching_assignment_id' => 'Penugasan mengajar tidak valid.']);
+            }
         }
+
+        $validated['topic'] = $validated['title'];
 
         Meeting::create($validated);
 
@@ -55,16 +64,24 @@ class MeetingController extends Controller
     public function update(Request $request, Meeting $meeting)
     {
         $validated = $request->validate([
-            'school_class_id' => 'required|exists:school_classes,id',
-            'subject_id' => 'required|exists:subjects,id',
-            'session_no' => 'required|integer',
+            'teaching_assignment_id' => 'required|exists:teaching_assignments,id',
+            'meeting_number' => 'required|integer|min:1',
             'title' => 'required|string|max:255',
-            'summary' => 'nullable|string',
-            'date' => 'required|date',
-            'status' => 'required|in:Draft,Terbit',
+            'description' => 'nullable|string',
+            'teacher_notes' => 'nullable|string',
+            'meeting_date' => 'required|date',
+            'status' => 'required|in:planned,ongoing,completed,cancelled',
         ]);
 
-        $meeting->update($validated);
+        $teacher = $request->user()->teacher;
+        if ($teacher) {
+            $assignment = TeachingAssignment::find($validated['teaching_assignment_id']);
+            if ($assignment && $assignment->teacher_id !== $teacher->id) {
+                return redirect()->back()->withErrors(['teaching_assignment_id' => 'Penugasan mengajar tidak valid.']);
+            }
+        }
+
+        $meeting->update([...$validated, 'topic' => $validated['title']]);
 
         return redirect()->back()->with('success', 'Pertemuan berhasil diperbarui.');
     }

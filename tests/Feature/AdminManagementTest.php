@@ -5,6 +5,7 @@ use App\Models\Payment;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Models\Teacher;
 use App\Models\User;
 use Database\Seeders\AcademicMasterSeeder;
 use Database\Seeders\UserSeeder;
@@ -34,6 +35,10 @@ test('admin can create user with validation', function () {
     ]);
     $response->assertRedirect();
     expect(User::where('email', 'gurubaru@siakad.test')->exists())->toBeTrue();
+
+    $guruBaru = User::where('email', 'gurubaru@siakad.test')->first();
+    expect($guruBaru->teacher)->toBeInstanceOf(Teacher::class);
+    expect($guruBaru->teacher->nip)->not->toBeEmpty();
 
     // Negative case: duplicate email
     $duplicateResponse = $this->actingAs($admin)->post(route('admin.pengguna.store'), [
@@ -131,28 +136,55 @@ test('admin can manage keuangan and payments', function () {
     expect(Payment::find($payment->id))->toBeNull();
 });
 
+test('a teacher can only be homeroom teacher of one class', function () {
+    $admin = User::where('role', 'admin')->first();
+    $teacher = Teacher::first();
+
+    $first = $this->actingAs($admin)->post(route('admin.master-data.kelas.store'), [
+        'name' => 'Kelas Wali A',
+        'grade_level' => 'X',
+        'wali_kelas_id' => $teacher->id,
+    ]);
+    $first->assertSessionHasNoErrors();
+
+    $second = $this->actingAs($admin)->post(route('admin.master-data.kelas.store'), [
+        'name' => 'Kelas Wali B',
+        'grade_level' => 'X',
+        'wali_kelas_id' => $teacher->id,
+    ]);
+    $second->assertSessionHasErrors('wali_kelas_id');
+});
+
 test('admin can update and delete school class and subject', function () {
     $admin = User::where('role', 'admin')->first();
-    $class = SchoolClass::first();
-    $subject = Subject::first();
+
+    $class = SchoolClass::create([
+        'name' => 'Kelas Sementara',
+        'grade_level' => 'X',
+        'is_active' => true,
+    ]);
+    $subject = Subject::create([
+        'code' => 'TMP-1',
+        'name' => 'Mapel Sementara',
+    ]);
 
     // Update class
     $updateClassResponse = $this->actingAs($admin)->put(route('admin.master-data.kelas.update', $class), [
-        'name' => 'XII MIPA 1 Updated',
-        'grade_level' => 'XII',
+        'name' => 'Kelas Sementara Updated',
+        'grade_level' => 'X',
     ]);
     $updateClassResponse->assertRedirect();
-    expect($class->fresh()->name)->toBe('XII MIPA 1 Updated');
+    expect($class->fresh()->name)->toBe('Kelas Sementara Updated');
 
     // Update subject
     $updateSubjResponse = $this->actingAs($admin)->put(route('admin.master-data.mapel.update', $subject), [
-        'code' => 'MAT-P-MOD',
-        'name' => 'Matematika Peminatan Modern',
+        'code' => 'TMP-1-MOD',
+        'name' => 'Mapel Sementara Modern',
     ]);
     $updateSubjResponse->assertRedirect();
-    expect($subject->fresh()->code)->toBe('MAT-P-MOD');
+    expect($subject->fresh()->code)->toBe('TMP-1-MOD');
 
-    // Delete class and subject
+    // Delete unused class and subject
     $this->actingAs($admin)->delete(route('admin.master-data.kelas.destroy', $class))->assertRedirect();
     $this->actingAs($admin)->delete(route('admin.master-data.mapel.destroy', $subject))->assertRedirect();
     expect(SchoolClass::find($class->id))->toBeNull();
@@ -161,17 +193,28 @@ test('admin can update and delete school class and subject', function () {
 
 test('admin can update and delete academic year', function () {
     $admin = User::where('role', 'admin')->first();
-    $academicYear = AcademicYear::where('is_active', false)->first();
 
-    $response = $this->actingAs($admin)->put(route('admin.data-akademik.update', $academicYear), [
-        'name' => '2025/2026',
-        'semester' => 'Genap',
-        'is_active' => true,
+    $academicYear = AcademicYear::create([
+        'name' => '2027/2028',
+        'start_date' => '2027-07-01',
+        'end_date' => '2028-06-30',
+        'is_active' => false,
+    ]);
+
+    $response = $this->actingAs($admin)->put(route('admin.tahun-ajaran.update', $academicYear), [
+        'name' => '2027/2028 Revisi',
+        'start_date' => '2027-07-01',
+        'end_date' => '2028-06-30',
     ]);
     $response->assertRedirect();
+    expect($academicYear->fresh()->name)->toBe('2027/2028 Revisi');
+
+    $activateResponse = $this->actingAs($admin)
+        ->patch(route('admin.tahun-ajaran.activate', $academicYear));
+    $activateResponse->assertRedirect();
     expect($academicYear->fresh()->is_active)->toBeTrue();
 
-    $delResponse = $this->actingAs($admin)->delete(route('admin.data-akademik.destroy', $academicYear));
+    $delResponse = $this->actingAs($admin)->delete(route('admin.tahun-ajaran.destroy', $academicYear));
     $delResponse->assertRedirect();
     expect(AcademicYear::find($academicYear->id))->toBeNull();
 });

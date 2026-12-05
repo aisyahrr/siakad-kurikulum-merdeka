@@ -15,13 +15,40 @@ class Teacher extends Model
         return $this->belongsTo(User::class);
     }
 
+    // Penugasan mengajar guru
+    public function teachingAssignments(): HasMany
+    {
+        return $this->hasMany(TeachingAssignment::class);
+    }
+
+    // Penugasan sebagai wali kelas
+    public function homeroomAssignments(): HasMany
+    {
+        return $this->hasMany(HomeroomAssignment::class);
+    }
+
+    // Kelas yang dibina sebagai wali kelas
     public function classes(): HasMany
     {
         return $this->hasMany(SchoolClass::class, 'wali_kelas_id');
     }
 
-    public function schedules(): HasMany
+    // Jadwal mengajar melalui penugasan
+    public function schedules()
     {
-        return $this->hasMany(Schedule::class);
+        return $this->hasManyThrough(
+            Schedule::class,
+            TeachingAssignment::class,
+            'teacher_id',              // FK teaching_assignments
+            'teaching_assignment_id',  // FK schedules
+            'id',                      // PK teachers
+            'id'                       // PK teaching_assignments
+        );
+    }
+
+    // Riwayat bimbingan siswa
+    public function guidanceRecords(): HasMany
+    {
+        return $this->hasMany(GuidanceRecord::class);
     }
 }

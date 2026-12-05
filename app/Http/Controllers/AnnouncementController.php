@@ -94,7 +94,10 @@ class AnnouncementController extends Controller
         ]);
 
         $validated['author_id'] = $request->user()->id;
+        $validated['created_by'] = $request->user()->id;
         $validated['is_active'] = true;
+        $validated['is_published'] = true;
+        $validated['priority'] = ! empty($validated['is_pinned']) ? 'important' : 'normal';
         $validated['published_at'] = now();
 
         Announcement::create($validated);

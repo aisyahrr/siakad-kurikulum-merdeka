@@ -1,12 +1,11 @@
 <?php
 
 use App\Models\Quiz;
-use App\Models\QuizQuestion;
-use App\Models\QuizSubmission;
-use App\Models\SchoolClass;
-use App\Models\Student;
+use App\Models\QuizAnswer;
+use App\Models\QuizAttempt;
+use App\Models\Semester;
 use App\Models\Subject;
-use App\Models\Teacher;
+use App\Models\TeachingAssignment;
 use App\Models\User;
 use Database\Seeders\AcademicMasterSeeder;
 use Database\Seeders\UserSeeder;
@@ -18,21 +17,31 @@ beforeEach(function () {
 
 test('guru can view quiz list and create new quiz', function () {
     $guru = User::where('email', 'guru@siakad.test')->first();
-    $class12 = SchoolClass::where('name', 'XII MIPA 1')->first();
     $mat = Subject::where('code', 'MAT-P')->first();
+    $semester = Semester::where('is_active', true)->first();
 
-    // 1. Guru accesses quiz list
-    $response = $this->actingAs($guru)->get(route('guru.kuis'));
-    $response->assertOk();
+    $assignment = TeachingAssignment::where('teacher_id', $guru->teacher->id)
+        ->where('subject_id', $mat->id)
+        ->where('semester_id', $semester->id)
+        ->first();
 
-    // 2. Guru creates new quiz
+    // 1. Guru accesses quiz list.
+    $this->actingAs($guru)->get(route('guru.kuis'))->assertOk();
+
+    // 2. Guru creates new quiz.
     $storeResponse = $this->actingAs($guru)->post(route('guru.kuis.store'), [
-        'school_class_id' => $class12->id,
-        'subject_id' => $mat->id,
+        'teaching_assignment_id' => $assignment->id,
         'title' => 'Kuis Integral Subtitusi & Parsial',
-        'type' => 'Formatif',
-        'duration' => 60,
-        'status' => 'Terbit',
+        'type_label' => 'Formatif',
+        'duration_minutes' => 60,
+        'is_published' => true,
+        'questions' => [
+            [
+                'question' => 'Jelaskan konsep dasar integral substitusi!',
+                'question_type' => 'essay',
+                'score' => 10,
+            ],
+        ],
     ]);
 
     $storeResponse->assertRedirect();
@@ -41,19 +50,31 @@ test('guru can view quiz list and create new quiz', function () {
 
 test('guru can grade essay submission of student', function () {
     $guru = User::where('email', 'guru@siakad.test')->first();
-    $submission = QuizSubmission::first();
+    $attempt = QuizAttempt::first();
 
-    expect($submission)->not->toBeNull();
+    expect($attempt)->not->toBeNull();
 
-    $gradeResponse = $this->actingAs($guru)->post(route('guru.kuis.grade', $submission->id), [
-        'essay_score' => 85,
-        'feedback' => 'Penjelasan langkah matematis runtut dan jelas.',
+    $essayAnswer = QuizAnswer::where('quiz_attempt_id', $attempt->id)
+        ->whereHas('question', fn ($query) => $query->where('question_type', 'essay'))
+        ->first();
+
+    expect($essayAnswer)->not->toBeNull();
+
+    $gradeResponse = $this->actingAs($guru)->post(route('guru.kuis.grade', $attempt), [
+        'answers' => [
+            [
+                'id' => $essayAnswer->id,
+                'score' => 18,
+                'feedback' => 'Penjelasan langkah matematis runtut dan jelas.',
+            ],
+        ],
     ]);
 
     $gradeResponse->assertRedirect();
 
-    $submission->refresh();
-    expect($submission->is_graded)->toBeTrue();
-    expect((float) $submission->essay_score)->toBe(85.0);
-    expect($submission->feedback)->toContain('runtut dan jelas');
+    $essayAnswer->refresh();
+    expect((float) $essayAnswer->score)->toBe(18.0);
+    expect($essayAnswer->feedback)->toContain('runtut dan jelas');
+
+    expect($attempt->fresh()->status)->toBe('graded');
 });

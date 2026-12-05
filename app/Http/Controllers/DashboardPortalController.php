@@ -4,10 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AcademicYear;
 use App\Models\Announcement;
-use App\Models\Attendance;
-use App\Models\Grade;
-use App\Models\Payment;
-use App\Models\ReportCard;
+use App\Models\AttendanceSession;
 use App\Models\Schedule;
 use App\Models\Student;
 use Carbon\Carbon;
@@ -35,35 +32,42 @@ class DashboardPortalController extends Controller
     public function studentDashboard(Request $request)
     {
         $user = $request->user();
-        $student = $user->student ?? Student::first();
+        $student = $user->student;
+        if (! $student) {
+            return Inertia::render('siswa/StudentDashboardPage', ['error' => 'Data profil siswa tidak ditemukan.']);
+        }
         $activeYear = AcademicYear::where('is_active', true)->first();
-        $currentClass = $student?->currentClass();
+        $activeSemester = $activeYear?->activeSemester;
+        $currentClass = $student->currentClass();
 
         // 1. Presensi
-        $attendances = Attendance::where('student_id', $student?->id)->get();
-        $present = $attendances->where('status', 'Hadir')->count();
-        $sick = $attendances->where('status', 'Sakit')->count();
-        $permission = $attendances->where('status', 'Izin')->count();
-        $absent = $attendances->where('status', 'Alpa')->count();
+        $attendances = $student->attendances;
+        $present = $attendances->where('status', 'present')->count();
+        $sick = $attendances->where('status', 'sick')->count();
+        $permission = $attendances->where('status', 'permission')->count();
+        $absent = $attendances->where('status', 'absent')->count();
+        $late = $attendances->where('status', 'late')->count();
         $totalAtt = $attendances->count();
-        $attendanceRate = $totalAtt > 0 ? round(($present / $totalAtt) * 100, 1) : 100.0;
+        $attendanceRate = $totalAtt > 0 ? round((($present + $late) / $totalAtt) * 100, 1) : 0.0;
 
         // 2. Jadwal Hari Ini
         $today = $this->getIndonesianDayName();
         $todaySchedules = [];
         if ($currentClass) {
-            $todaySchedules = Schedule::with(['subject', 'teacher.user'])
-                ->where('school_class_id', $currentClass->id)
+            $todaySchedules = Schedule::whereHas('teachingAssignment', function ($q) use ($currentClass) {
+                $q->where('school_class_id', $currentClass->id);
+            })
                 ->where('day', $today)
+                ->with(['teachingAssignment.subject', 'teachingAssignment.teacher.user'])
                 ->orderBy('start_time')
                 ->get()
                 ->map(function ($sch, $index) {
                     return [
                         'id' => $sch->id,
                         'session' => $index + 1,
-                        'time' => substr($sch->start_time, 0, 5) . ' - ' . substr($sch->end_time, 0, 5),
-                        'subject' => $sch->subject->name,
-                        'teacher' => $sch->teacher->user->name,
+                        'time' => substr($sch->start_time, 0, 5).' - '.substr($sch->end_time, 0, 5),
+                        'subject' => $sch->teachingAssignment->subject->name ?? '-',
+                        'teacher' => $sch->teachingAssignment->teacher->user->name ?? '-',
                         'room' => $sch->room ?? 'Ruang Kelas',
                         'type' => 'Teori & Diskusi',
                         'status' => 'Mendatang',
@@ -72,14 +76,14 @@ class DashboardPortalController extends Controller
         }
 
         // 3. Nilai & Performa
-        $grades = Grade::with('subject')->where('student_id', $student?->id)->get();
-        $avgScore = $grades->count() > 0 ? round($grades->avg('overall_score'), 1) : 88.5;
-        $reportCard = ReportCard::where('student_id', $student?->id)->first();
+        $grades = $student->grades()->with('assessment.teachingAssignment.subject')->get();
+        $avgScore = $grades->count() > 0 ? round($grades->avg('score'), 1) : 0;
+        $reportCard = $student->reportCards()->where('academic_year_id', $activeYear?->id)->first();
 
         // 4. Tagihan SPP
-        $payments = Payment::where('student_id', $student?->id)->orderBy('due_date')->get();
-        $unpaidCount = $payments->where('status', 'pending')->count();
-        $totalUnpaid = $payments->where('status', 'pending')->sum('amount');
+        $payments = $student->bills()->orderBy('due_date')->get();
+        $unpaidCount = $payments->where('status', 'unpaid')->count();
+        $totalUnpaid = $payments->where('status', 'unpaid')->sum('amount');
 
         // 5. Pengumuman Terkini
         $announcements = Announcement::where('is_active', true)
@@ -90,7 +94,7 @@ class DashboardPortalController extends Controller
                 }
             })
             ->orderBy('is_pinned', 'desc')
-            ->orderBy('published_at', 'desc')
+            ->orderBy('created_at', 'desc')
             ->take(5)
             ->get();
 
@@ -102,13 +106,14 @@ class DashboardPortalController extends Controller
                 'rombel' => $currentClass?->name ?? 'XII MIPA 1',
                 'gpa' => $avgScore,
                 'rank' => $reportCard?->rank ?? 1,
-                'semester' => $activeYear?->semester ?? 'Ganjil',
+                'semester' => $activeSemester?->name ?? 'Ganjil',
             ],
             'dbAttendance' => [
                 'present' => $present,
                 'sick' => $sick,
                 'permission' => $permission,
                 'absent' => $absent,
+                'late' => $late,
                 'percentage' => $attendanceRate,
                 'total' => $totalAtt,
             ],
@@ -122,47 +127,60 @@ class DashboardPortalController extends Controller
         ]);
     }
 
+    public function studentProfile(Request $request)
+    {
+        $user = $request->user();
+        $student = $user->student;
+
+        return Inertia::render('siswa/ProfilPage', [
+            'profile' => \App\Support\ProfilePresenter::student($student),
+        ]);
+    }
+
     public function parentDashboard(Request $request)
     {
         $user = $request->user();
-        $child = Student::with(['user', 'classStudents.schoolClass.waliKelas.user'])
-            ->where('parent_user_id', $user->id)
-            ->first() ?? Student::with(['user', 'classStudents.schoolClass.waliKelas.user'])->first();
+        $student = $user->student
+            ?? $user->parent?->students()->with('user')->first()
+            ?? Student::where('parent_user_id', $user->id)->with('user')->first();
+        if (! $student) {
+            return Inertia::render('orangtua/DashboardOrangTuaPage', ['error' => 'Data anak tidak ditemukan.']);
+        }
+        $student->loadMissing('user');
 
         $activeYear = AcademicYear::where('is_active', true)->first();
-        $currentClass = $child?->currentClass();
+        $activeSemester = $activeYear?->activeSemester;
+        $currentClass = $student->currentClass();
         $wali = $currentClass?->waliKelas;
 
         // 1. Presensi Anak
-        $attendances = Attendance::where('student_id', $child?->id)->get();
-        $present = $attendances->where('status', 'Hadir')->count();
+        $attendances = $student->attendances;
+        $present = $attendances->where('status', 'present')->count();
         $totalAtt = $attendances->count();
-        $attRate = $totalAtt > 0 ? round(($present / $totalAtt) * 100, 1) : 96.7;
+        $attRate = $totalAtt > 0 ? round((($present + $attendances->where('status', 'late')->count()) / $totalAtt) * 100, 1) : 0;
 
-        $todayAtt = Attendance::where('student_id', $child?->id)
-            ->whereDate('created_at', Carbon::today())
-            ->first();
-
-        $todayStatus = $todayAtt ? "{$todayAtt->status} (Tercatat Sistem)" : "Hadir (Tepat Waktu - 06:48 WIB)";
+        $todaySession = AttendanceSession::where('attendance_date', Carbon::today())->first();
+        $todayAtt = $todaySession ? $student->attendances()->where('attendance_session_id', $todaySession->id)->first() : null;
+        $todayStatus = $todayAtt ? "{$todayAtt->status}" : 'Belum tercatat';
 
         // 2. Nilai & Capaian
-        $grades = Grade::with('subject')->where('student_id', $child?->id)->get();
-        $avgScore = $grades->count() > 0 ? round($grades->avg('overall_score'), 1) : 91.2;
-        $reportCard = ReportCard::where('student_id', $child?->id)->first();
+        $grades = $student->grades()->with('assessment.teachingAssignment.subject')->get();
+        $avgScore = $grades->count() > 0 ? round($grades->avg('score'), 1) : 0;
+        $reportCard = $student->reportCards()->where('academic_year_id', $activeYear?->id)->first();
 
-        $recentGrades = $grades->take(3)->map(function ($g) {
+        $recentGrades = $grades->sortByDesc('created_at')->take(3)->map(function ($g) {
             return [
-                'subject' => $g->subject->name,
-                'type' => 'Formatif & Sumatif',
-                'score' => (float) $g->overall_score,
+                'subject' => $g->assessment->teachingAssignment->subject->name ?? 'N/A',
+                'type' => $g->assessment->type ?? 'Formatif',
+                'score' => (float) $g->score,
                 'kktp' => 70,
             ];
         });
 
-        // 3. Pengumuman / Agenda Penting
+        // 3. Pengumuman
         $announcements = Announcement::where('is_active', true)
             ->where(function ($q) use ($currentClass) {
-                $q->whereIn('target_role', ['all', 'orang-tua']);
+                $q->whereIn('target_role', ['all', 'orangtua']);
                 if ($currentClass) {
                     $q->orWhere('school_class_id', $currentClass->id);
                 }
@@ -172,27 +190,27 @@ class DashboardPortalController extends Controller
             ->get();
 
         // 4. Tagihan SPP
-        $payments = Payment::where('student_id', $child?->id)->get();
+        $payments = $student->bills()->get();
 
         return Inertia::render('orangtua/DashboardOrangTuaPage', [
             'studentInfo' => [
-                'name' => $child?->user?->name ?? 'Alya Putri',
-                'nisn' => $child?->nisn ?? '0064928110',
-                'rombel' => $currentClass?->name ?? 'XII MIPA 1',
-                'academicYear' => ($activeYear ? "{$activeYear->name} ({$activeYear->semester})" : '2024/2025 (Ganjil)'),
-                'homeroomTeacher' => $wali?->user?->name ?? 'Drs. Hendra Setiawan, M.Pd',
-                'homeroomPhone' => $wali?->phone ?? '6281234567890',
+                'name' => $student->user->name,
+                'nisn' => $student->nisn,
+                'rombel' => $currentClass?->name ?? '-',
+                'academicYear' => ($activeYear ? "{$activeYear->name} (".($activeSemester?->name ?? '-').')' : '-'),
+                'homeroomTeacher' => $wali?->user?->name ?? '-',
+                'homeroomPhone' => $wali?->phone ?? '-',
                 'todayStatus' => $todayStatus,
                 'overallAverage' => $avgScore,
-                'rank' => $reportCard?->rank ?? 1,
+                'rank' => $reportCard?->rank ?? null,
                 'attendanceRate' => $attRate,
             ],
             'recentGrades' => $recentGrades->count() > 0 ? $recentGrades : null,
-            'urgentAlerts' => $announcements->count() > 0 ? $announcements->map(fn($a) => [
+            'urgentAlerts' => $announcements->count() > 0 ? $announcements->map(fn ($a) => [
                 'id' => $a->id,
                 'title' => $a->title,
-                'date' => $a->published_at?->translatedFormat('d M Y') ?? 'Hari Ini',
-                'desc' => substr($a->content, 0, 120) . '...',
+                'date' => $a->published_at ? $a->published_at->format('d M Y') : 'Hari Ini',
+                'desc' => substr($a->content, 0, 120).'...',
                 'isImportant' => $a->is_pinned,
             ]) : null,
             'payments' => $payments,

@@ -9,7 +9,7 @@ import {
 export { subjects, rombels };
 export { addAssignment, subscribeAssignments };
 export const inset =
-  "rounded-2xl bg-[#e9eef3] shadow-[inset_3px_3px_8px_#cbd3db,inset_-3px_-3px_8px_#fff]";
+  "rounded-2xl bg-[#e8ecf2] shadow-[inset_3px_3px_8px_#c8cfd8,inset_-3px_-3px_8px_#fff]";
 export const teacherId = "teacher-hendra";
 export const teacherSubjects = () =>
   assignments

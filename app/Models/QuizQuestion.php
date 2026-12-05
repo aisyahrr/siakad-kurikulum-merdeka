@@ -10,6 +10,14 @@ class QuizQuestion extends Model
 {
     protected $guarded = ['id'];
 
+    protected function casts(): array
+    {
+        return [
+            'score' => 'decimal:2',
+            'order_number' => 'integer',
+        ];
+    }
+
     public function quiz(): BelongsTo
     {
         return $this->belongsTo(Quiz::class);
@@ -22,6 +30,6 @@ class QuizQuestion extends Model
 
     public function answers(): HasMany
     {
-        return $this->hasMany(StudentAnswer::class);
+        return $this->hasMany(QuizAnswer::class);
     }
 }

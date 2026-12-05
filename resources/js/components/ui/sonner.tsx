@@ -23,27 +23,27 @@ function Toaster({ ...props }: ToasterProps) {
             closeButton
             className="toaster group"
             icons={{
-                success: <CheckCircle2 size={18} className="text-[#087b79]" />,
-                info: <Info size={18} className="text-[#17345b]" />,
+                success: <CheckCircle2 size={18} className="text-[#2563eb]" />,
+                info: <Info size={18} className="text-[#0f172a]" />,
                 warning: <AlertTriangle size={18} className="text-[#b45309]" />,
-                error: <XCircle size={18} className="text-[#c0392b]" />,
+                error: <XCircle size={18} className="text-[#e11d48]" />,
             }}
             toastOptions={{
                 classNames: {
-                    toast: 'group !w-[calc(100vw-2rem)] !max-w-sm !rounded-2xl !border !border-[#d8e1e8] !bg-[#e9eef3] !px-4 !py-3.5 !text-[#20282d] !shadow-[6px_6px_14px_#cbd3db,-6px_-6px_14px_#ffffff]',
-                    title: '!text-[13px] !font-bold !text-[#17345b]',
-                    description: '!text-[11px] !leading-relaxed !text-[#68777c]',
+                    toast: 'group !w-[calc(100vw-2rem)] !max-w-sm !rounded-2xl !border-0 !bg-[#e8ecf2] !px-4 !py-3.5 !text-[#0f172a] !shadow-[6px_6px_14px_#c8cfd8,-6px_-6px_14px_#ffffff]',
+                    title: '!text-[13px] !font-bold !text-[#0f172a]',
+                    description: '!text-[11px] !leading-relaxed !text-[#475569]',
                     icon: '!shrink-0',
                     closeButton:
-                        '!border-0 !bg-[#e9eef3] !text-[#68777c] !shadow-[2px_2px_5px_#cbd3db,-2px_-2px_5px_#fff] transition hover:!text-[#17345b]',
-                    success: '!border-l-4 !border-l-[#087b79]',
-                    info: '!border-l-4 !border-l-[#17345b]',
+                        '!border-0 !bg-[#e8ecf2] !text-[#475569] !shadow-[2px_2px_5px_#c8cfd8,-2px_-2px_5px_#fff] transition hover:!text-[#0f172a]',
+                    success: '!border-l-4 !border-l-[#2563eb]',
+                    info: '!border-l-4 !border-l-[#0f172a]',
                     warning: '!border-l-4 !border-l-[#b45309]',
-                    error: '!border-l-4 !border-l-[#c0392b]',
+                    error: '!border-l-4 !border-l-[#e11d48]',
                     actionButton:
-                        '!rounded-full !bg-[#17345b] !text-xs !font-bold !text-white',
+                        '!rounded-full !bg-[#2563eb] !text-xs !font-bold !text-white',
                     cancelButton:
-                        '!rounded-full !bg-[#e9eef3] !text-xs !font-bold !text-[#68777c]',
+                        '!rounded-full !bg-[#e8ecf2] !text-xs !font-bold !text-[#475569]',
                 },
             }}
             style={{ fontFamily: 'var(--font-body)' }}

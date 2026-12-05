@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\SchoolClass;
 use App\Models\User;
 use Database\Seeders\AcademicMasterSeeder;
 use Database\Seeders\UserSeeder;
@@ -19,13 +20,13 @@ test('dashboard redirect routes correctly for every role', function () {
     $guru = User::where('role', 'guru')->first();
     $wali = User::where('role', 'wali-kelas')->first();
     $siswa = User::where('role', 'siswa')->first();
-    $ortu = User::where('role', 'orang-tua')->first();
+    $ortu = User::where('role', 'orangtua')->first();
 
     $this->actingAs($admin)->get(route('dashboard'))->assertRedirect('/admin');
     $this->actingAs($guru)->get(route('dashboard'))->assertRedirect('/guru');
     $this->actingAs($wali)->get(route('dashboard'))->assertRedirect('/wali-kelas');
     $this->actingAs($siswa)->get(route('dashboard'))->assertRedirect('/siswa');
-    $this->actingAs($ortu)->get(route('dashboard'))->assertRedirect('/orangtua');
+    $this->actingAs($ortu)->get(route('dashboard'))->assertRedirect('/orang-tua');
 });
 
 test('security: search inputs with SQL injection payload do not crash', function () {
@@ -52,6 +53,6 @@ test('security: XSS payloads in inputs are properly sanitized or escaped', funct
     ]);
     $response->assertRedirect();
 
-    $class = \App\Models\SchoolClass::where('name', $xss)->first();
+    $class = SchoolClass::where('name', $xss)->first();
     expect($class)->not->toBeNull();
 });

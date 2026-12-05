@@ -79,25 +79,25 @@ export default function PengumumanOrangTuaPage({ dbAnnouncements }: PengumumanOr
   return (
     <section className="space-y-6">
       <div>
-        <span className="block text-[11px] font-bold uppercase tracking-wider text-[#68777c]">
+        <span className="block text-[11px] font-bold uppercase tracking-wider text-[#475569]">
           Portal Informasi Orang Tua
         </span>
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#17345b]">
+        <h1 className="text-2xl font-extrabold tracking-tight text-[#0f172a]">
           Warta & Edaran Resmi Sekolah
         </h1>
-        <p className="mt-0.5 text-xs text-[#68777c]">
+        <p className="mt-0.5 text-xs text-[#475569]">
           Pemberitahuan agenda resmi sekolah, undangan pertemuan, dan kalender akademik.
         </p>
       </div>
 
-      <div className="flex items-center gap-2.5 rounded-full bg-[#e9eef3] px-4 py-2.5 shadow-[inset_2px_2px_5px_#cbd3db,inset_-2px_-2px_5px_#fff]">
-        <Search size={16} className="text-[#68777c]" />
+      <div className="flex items-center gap-2.5 rounded-full bg-[#e8ecf2] px-4 py-2.5 shadow-[inset_2px_2px_5px_#c8cfd8,inset_-2px_-2px_5px_#fff]">
+        <Search size={16} className="text-[#475569]" />
         <input
           type="text"
           placeholder="Cari pengumuman..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full bg-transparent text-xs text-[#20272d] outline-none placeholder:text-[#88989e]"
+          className="w-full bg-transparent text-xs text-[#0f172a] outline-none placeholder:text-[#94a3b8]"
         />
       </div>
 
@@ -105,36 +105,36 @@ export default function PengumumanOrangTuaPage({ dbAnnouncements }: PengumumanOr
         {filtered.map((item) => (
           <div
             key={item.id}
-            className="flex flex-col justify-between rounded-[28px] bg-[#e9eef3] p-5 shadow-[5px_5px_12px_#cbd3db,-5px_-5px_12px_#fff] transition-all duration-200 sm:p-6"
+            className="flex flex-col justify-between rounded-[28px] bg-[#e8ecf2] p-5 shadow-[5px_5px_12px_#c8cfd8,-5px_-5px_12px_#fff] transition-all duration-200 sm:p-6"
           >
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#edf2f6] text-[#17345b] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff]">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#e8ecf2] text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff]">
                 <Megaphone size={20} />
               </span>
               <div className="flex-1 space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-[#dbe8f5] px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#17345b]">
+                  <span className="rounded-full bg-[#dbe8f5] px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#0f172a]">
                     {item.category}
                   </span>
-                  <span className="text-[11px] text-[#68777c]">{item.date}</span>
+                  <span className="text-[11px] text-[#475569]">{item.date}</span>
                 </div>
-                <h2 className="text-base font-extrabold text-[#20272d]">{item.title}</h2>
-                <p className="text-xs text-[#5a6a72] leading-relaxed">{item.excerpt}</p>
+                <h2 className="text-base font-extrabold text-[#0f172a]">{item.title}</h2>
+                <p className="text-xs text-[#475569] leading-relaxed">{item.excerpt}</p>
               </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-[#d8e1e8] pt-3">
+            <div className="mt-4 flex items-center justify-between border-t border-[#d5dce6] pt-3">
               {item.attachmentName ? (
-                <span className="text-[11px] font-semibold text-[#17345b]">
+                <span className="text-[11px] font-semibold text-[#0f172a]">
                   Lampiran: {item.attachmentName}
                 </span>
               ) : (
-                <span className="text-[11px] text-[#86959c]">Tidak ada berkas</span>
+                <span className="text-[11px] text-[#94a3b8]">Tidak ada berkas</span>
               )}
               <button
                 type="button"
                 onClick={() => setSelectedItem(item)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#17345b] px-4 py-1.5 text-[11px] font-bold text-white shadow transition hover:bg-[#102743]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#2563eb] px-4 py-1.5 text-[11px] font-bold text-white shadow transition hover:bg-[#1d4ed8]"
               >
                 Baca Lengkap <ArrowRight size={12} />
               </button>
@@ -145,32 +145,32 @@ export default function PengumumanOrangTuaPage({ dbAnnouncements }: PengumumanOr
 
       {selectedItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-sm">
-          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto rounded-[32px] bg-[#e9eef3] p-6 shadow-2xl">
-            <div className="flex items-start justify-between border-b border-[#d8e1e8] pb-3">
+          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto rounded-[32px] bg-[#e8ecf2] p-6 shadow-2xl">
+            <div className="flex items-start justify-between border-b border-[#d5dce6] pb-3">
               <div>
-                <span className="rounded-full bg-[#dbe8f5] px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#17345b]">
+                <span className="rounded-full bg-[#dbe8f5] px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#0f172a]">
                   {selectedItem.category}
                 </span>
-                <h3 className="mt-2 text-base font-extrabold text-[#17345b]">{selectedItem.title}</h3>
+                <h3 className="mt-2 text-base font-extrabold text-[#0f172a]">{selectedItem.title}</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedItem(null)}
-                className="grid h-8 w-8 place-items-center rounded-full bg-[#e9eef3] text-gray-600 shadow-[2px_2px_5px_#cbd3db,-2px_-2px_5px_#fff]"
+                className="grid h-8 w-8 place-items-center rounded-full bg-[#e8ecf2] text-[#475569] shadow-[2px_2px_5px_#c8cfd8,-2px_-2px_5px_#fff]"
               >
                 <X size={16} />
               </button>
             </div>
-            <p className="mt-4 rounded-2xl bg-[#edf2f6] p-4 text-xs leading-relaxed text-[#20272d] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff]">
+            <p className="mt-4 rounded-2xl bg-[#e8ecf2] p-4 text-xs leading-relaxed text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff]">
               {selectedItem.content}
             </p>
             {selectedItem.attachmentName && (
-              <div className="mt-3 flex flex-col gap-2 rounded-xl bg-[#e9eef3] p-3 shadow-[2px_2px_5px_#cbd3db,-2px_-2px_5px_#fff] sm:flex-row sm:items-center sm:justify-between">
-                <span className="min-w-0 break-words text-xs font-bold text-[#17345b]">{selectedItem.attachmentName}</span>
+              <div className="mt-3 flex flex-col gap-2 rounded-xl bg-[#e8ecf2] p-3 shadow-[2px_2px_5px_#c8cfd8,-2px_-2px_5px_#fff] sm:flex-row sm:items-center sm:justify-between">
+                <span className="min-w-0 break-words text-xs font-bold text-[#0f172a]">{selectedItem.attachmentName}</span>
                 <button
                   type="button"
                   onClick={() => toast.info(`Mengunduh ${selectedItem.attachmentName}...`)}
-                  className="self-start whitespace-nowrap rounded-full bg-[#087b79] px-3 py-1 text-xs font-bold text-white shadow sm:self-auto"
+                  className="self-start whitespace-nowrap rounded-full bg-[#2563eb] px-3 py-1 text-xs font-bold text-white shadow sm:self-auto"
                 >
                   Unduh PDF
                 </button>
@@ -180,7 +180,7 @@ export default function PengumumanOrangTuaPage({ dbAnnouncements }: PengumumanOr
               <button
                 type="button"
                 onClick={() => setSelectedItem(null)}
-                className="rounded-full bg-[#17345b] px-5 py-2 text-xs font-bold text-white shadow"
+                className="rounded-full bg-[#2563eb] px-5 py-2 text-xs font-bold text-white shadow"
               >
                 Tutup
               </button>

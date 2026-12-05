@@ -34,19 +34,19 @@ interface QuizQuestionItem {
 }
 
 interface QuizAnswerItem {
+  id: number;
   quiz_question_id: number;
   quiz_option_id: number | null;
   essay_answer: string | null;
   score: number | null;
+  feedback: string | null;
 }
 
 interface QuizSubmissionItem {
   id: number;
-  mcq_score: number;
-  essay_score: number | null;
-  total_score: number | null;
+  score: number | null;
+  status: string;
   is_graded: boolean;
-  feedback: string | null;
   submitted_at?: string | null;
   student?: { id: number; nisn?: string; user?: { name: string } };
   answers?: QuizAnswerItem[];
@@ -56,8 +56,11 @@ interface DbQuiz {
   id: number;
   title: string;
   type: string;
-  duration: number;
+  type_label?: string;
+  duration: number | null;
+  passing_score?: number | null;
   status: "Terbit" | "Draft";
+  rombel?: string | null;
   school_class?: { id: number; name: string } | null;
   subject?: { id: number; name: string } | null;
   submissions_count?: number;
@@ -142,10 +145,24 @@ export default function KuisPage({
     gradingSubmissions.find((submission) => submission.id === activeSubmissionId) ??
     gradingSubmissions[0];
   const essayQuestion = modalGrading?.questions?.find((question) => question.type === "essay");
+  const activeEssayAnswerRecord = activeSubmission?.answers?.find(
+    (answer) => answer.quiz_question_id === essayQuestion?.id,
+  );
   const activeEssayAnswer =
-    activeSubmission?.answers?.find(
-      (answer) => answer.quiz_question_id === essayQuestion?.id,
-    )?.essay_answer ?? "Siswa belum menjawab soal essay ini.";
+    activeEssayAnswerRecord?.essay_answer ?? "Siswa belum menjawab soal essay ini.";
+  const totalPoints =
+    modalGrading?.questions?.reduce((sum, question) => sum + question.points, 0) ?? 0;
+  const otherEarned =
+    activeSubmission?.answers?.reduce(
+      (sum, answer) =>
+        sum +
+        (answer.quiz_question_id === essayQuestion?.id ? 0 : answer.score ?? 0),
+      0,
+    ) ?? 0;
+  const previewScore =
+    totalPoints > 0
+      ? Math.round(((otherEarned + currentEssayInput) / totalPoints) * 100)
+      : 0;
 
   const openCreate = () => {
     setEditingId(null);
@@ -162,8 +179,8 @@ export default function KuisPage({
       school_class_id: quiz.school_class?.id ? String(quiz.school_class.id) : "",
       subject_id: quiz.subject?.id ? String(quiz.subject.id) : "",
       title: quiz.title,
-      type: quiz.type,
-      duration: quiz.duration,
+      type: quiz.type_label ?? quiz.type,
+      duration: quiz.duration ?? 45,
       status: quiz.status,
     });
     form.clearErrors();
@@ -188,28 +205,40 @@ export default function KuisPage({
 
   const openGrading = (quiz: DbQuiz) => {
     const first = quiz.submissions?.[0];
+    const firstEssay = quiz.questions?.find((question) => question.type === "essay");
+    const essayAnswer = first?.answers?.find(
+      (answer) => answer.quiz_question_id === firstEssay?.id,
+    );
     setModalGradingId(quiz.id);
     setActiveSubmissionId(first?.id ?? null);
-    setCurrentEssayInput(first?.essay_score ?? 0);
-    setCurrentFeedbackInput(first?.feedback ?? "");
+    setCurrentEssayInput(essayAnswer?.score ?? 0);
+    setCurrentFeedbackInput(essayAnswer?.feedback ?? "");
   };
 
   const selectStudentForGrading = (submission: QuizSubmissionItem) => {
+    const essayAnswer = submission.answers?.find(
+      (answer) => answer.quiz_question_id === essayQuestion?.id,
+    );
     setActiveSubmissionId(submission.id);
-    setCurrentEssayInput(submission.essay_score ?? 0);
-    setCurrentFeedbackInput(submission.feedback ?? "");
+    setCurrentEssayInput(essayAnswer?.score ?? 0);
+    setCurrentFeedbackInput(essayAnswer?.feedback ?? "");
   };
 
   const saveGrading = () => {
-    if (!activeSubmission) {
+    if (!activeSubmission || !activeEssayAnswerRecord) {
       return;
     }
 
     router.post(
       `/guru/kuis/grade/${activeSubmission.id}`,
       {
-        essay_score: currentEssayInput,
-        feedback: currentFeedbackInput,
+        answers: [
+          {
+            id: activeEssayAnswerRecord.id,
+            score: currentEssayInput,
+            feedback: currentFeedbackInput,
+          },
+        ],
       },
       { preserveScroll: true },
     );
@@ -295,9 +324,9 @@ export default function KuisPage({
     }
 
     const questions = draftQuestions.map((question) => ({
-      question_text: question.text,
-      type: question.type,
-      points: question.points,
+      question: question.text,
+      question_type: question.type === "essay" ? "essay" : "multiple_choice",
+      score: question.points,
       options:
         question.type === "mcq"
           ? question.options
@@ -306,7 +335,15 @@ export default function KuisPage({
           : [],
     }));
 
-    form.transform((data) => ({ ...data, questions }));
+    form.transform((data) => ({
+      school_class_id: data.school_class_id,
+      subject_id: data.subject_id,
+      title: data.title,
+      type_label: data.type,
+      duration_minutes: data.duration,
+      is_published: data.status === "Terbit",
+      questions,
+    }));
 
     const options = {
       preserveScroll: true,
@@ -354,19 +391,19 @@ export default function KuisPage({
 
       {/* FILTER & SEARCH BAR */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 items-center gap-2.5 rounded-full bg-[#e9eef3] px-4 py-2.5 shadow-[inset_2px_2px_5px_#cbd3db,inset_-2px_-2px_5px_#fff]">
-          <Search size={16} className="text-[#68777c]" />
+        <div className="flex flex-1 items-center gap-2.5 rounded-full bg-[#e8ecf2] px-4 py-2.5 shadow-[inset_2px_2px_5px_#c8cfd8,inset_-2px_-2px_5px_#fff]">
+          <Search size={16} className="text-[#475569]" />
           <input
             type="text"
             placeholder="Cari judul kuis atau mata pelajaran..."
-            className="w-full bg-transparent text-xs text-[#20272d] outline-none placeholder:text-[#88989e]"
+            className="w-full bg-transparent text-xs text-[#0f172a] outline-none placeholder:text-[#94a3b8]"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
 
         {/* STATUS FILTER PILLS */}
-        <div className="flex items-center gap-1.5 rounded-full bg-[#e9eef3] p-1 shadow-[3px_3px_7px_#cbd3db,-3px_-3px_7px_#fff]">
+        <div className="flex items-center gap-1.5 rounded-full bg-[#e8ecf2] p-1 shadow-[3px_3px_7px_#c8cfd8,-3px_-3px_7px_#fff]">
           {(["Semua", "Terbit", "Draft"] as const).map((tab) => (
             <button
               key={tab}
@@ -374,8 +411,8 @@ export default function KuisPage({
               onClick={() => setStatusFilter(tab)}
               className={`rounded-full px-3.5 py-1 text-[11px] font-bold transition ${
                 statusFilter === tab
-                  ? "bg-[#17345b] text-white shadow-sm"
-                  : "text-[#68777c] hover:text-[#17345b]"
+                  ? "bg-[#2563eb] text-white shadow-[3px_3px_6px_#c8cfd8,-3px_-3px_6px_#ffffff]"
+                  : "text-[#475569] hover:text-[#0f172a]"
               }`}
             >
               {tab}
@@ -389,36 +426,36 @@ export default function KuisPage({
         {filteredQuizzes.map((item) => (
           <div
             key={item.id}
-            className="flex flex-col justify-between rounded-[28px] bg-[#e9eef3] p-5 shadow-[5px_5px_12px_#cbd3db,-5px_-5px_12px_#fff] transition-all duration-200 hover:-translate-y-0.5 sm:p-6"
+            className="flex flex-col justify-between rounded-[28px] bg-[#e8ecf2] p-5 shadow-[5px_5px_12px_#c8cfd8,-5px_-5px_12px_#fff] transition-all duration-200 hover:-translate-y-0.5 sm:p-6"
           >
             <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
               <div className="flex items-start gap-4">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#edf2f6] text-[#17345b] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff]">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#e8ecf2] text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff]">
                   <ClipboardCheck size={22} />
                 </span>
 
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-[#dbe8f5] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#17345b]">
+                    <span className="rounded-full bg-[#dbe8f5] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#0f172a]">
                       {item.school_class?.name ?? "Semua Kelas"}
                     </span>
-                    <span className="text-[11px] font-bold text-[#68777c]">
+                    <span className="text-[11px] font-bold text-[#475569]">
                       {item.subject?.name ?? "Mata Pelajaran"}
                     </span>
-                    <span className="text-[#a8b5bc]">•</span>
-                    <span className="rounded-full bg-[#e2e8f0] px-2 py-0.5 text-[10px] font-bold uppercase text-[#475569]">
-                      {item.type}
+                    <span className="text-[#94a3b8]">•</span>
+                    <span className="rounded-full bg-[#d5dce6] px-2 py-0.5 text-[10px] font-bold uppercase text-[#475569]">
+                      {item.type_label ?? item.type}
                     </span>
                   </div>
 
-                  <h2 className="text-base font-extrabold tracking-tight text-[#20272d]">
+                  <h2 className="text-base font-extrabold tracking-tight text-[#0f172a]">
                     {item.title}
                   </h2>
 
-                  <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-[#68777c]">
+                  <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-[#475569]">
                     <span className="inline-flex items-center gap-1">
-                      <Clock size={12} className="text-[#17345b]" />
-                      Durasi: {item.duration} Menit
+                      <Clock size={12} className="text-[#0f172a]" />
+                      Durasi: {item.duration ?? "-"} Menit
                     </span>
                     <span>•</span>
                     <span>
@@ -435,7 +472,7 @@ export default function KuisPage({
                 <span
                   className={`rounded-full px-3 py-1 text-[11px] font-extrabold ${
                     item.status === "Terbit"
-                      ? "bg-[#dcebea] text-[#087b79]"
+                      ? "bg-[#dbeafe] text-[#2563eb]"
                       : "bg-[#fef3c7] text-[#b45309]"
                   }`}
                 >
@@ -445,12 +482,12 @@ export default function KuisPage({
             </div>
 
             {/* BOTTOM BAR: RESPONSES BAR & ACTIONS */}
-            <div className="mt-5 flex flex-col gap-3 border-t border-[#d8e1e8] pt-3.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="inline-flex items-center gap-2 rounded-full bg-[#edf2f6] px-3.5 py-1 text-[11px] font-semibold text-[#5a6a72] shadow-[inset_1px_1px_2px_#cbd3db,inset_-1px_-1px_2px_#fff]">
-                <Sparkles size={13} className="text-[#087b79]" />
+            <div className="mt-5 flex flex-col gap-3 border-t border-[#d5dce6] pt-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#e8ecf2] px-3.5 py-1 text-[11px] font-semibold text-[#475569] shadow-[inset_1px_1px_2px_#c8cfd8,inset_-1px_-1px_2px_#fff]">
+                <Sparkles size={13} className="text-[#2563eb]" />
                 <span>
                   Respons Masuk:{" "}
-                  <strong className="text-[#17345b]">
+                  <strong className="text-[#0f172a]">
                     {item.submissions_count ?? item.submissions?.length ?? 0}
                   </strong>{" "}
                   Siswa
@@ -461,7 +498,7 @@ export default function KuisPage({
                 <button
                   type="button"
                   onClick={() => openEdit(item)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#e9eef3] px-3.5 py-1.5 text-[11px] font-bold text-[#55636a] shadow-[2px_2px_5px_#cbd3db,-2px_-2px_5px_#fff] transition hover:text-[#17345b]"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#e8ecf2] px-3.5 py-1.5 text-[11px] font-bold text-[#475569] shadow-[2px_2px_5px_#c8cfd8,-2px_-2px_5px_#fff] transition hover:text-[#0f172a]"
                 >
                   Edit Paket
                 </button>
@@ -469,7 +506,7 @@ export default function KuisPage({
                 <button
                   type="button"
                   onClick={() => removeQuiz(item)}
-                  className="inline-grid h-8 w-8 place-items-center rounded-full bg-[#e9eef3] text-[#c0392b] shadow-[2px_2px_5px_#cbd3db,-2px_-2px_5px_#fff] transition hover:bg-[#f7e1df]"
+                  className="inline-grid h-8 w-8 place-items-center rounded-full bg-[#e8ecf2] text-[#e11d48] shadow-[2px_2px_5px_#c8cfd8,-2px_-2px_5px_#fff] transition hover:bg-[#f7e1df]"
                   title="Hapus kuis"
                 >
                   <Trash2 size={14} />
@@ -478,7 +515,7 @@ export default function KuisPage({
                 <button
                   type="button"
                   onClick={() => openGrading(item)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#17345b] px-4 py-1.5 text-[11px] font-bold text-white shadow-[2px_2px_5px_#cbd3db] transition hover:bg-[#102743]"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#2563eb] px-4 py-1.5 text-[11px] font-bold text-white shadow-[2px_2px_5px_#c8cfd8] transition hover:bg-[#1d4ed8]"
                 >
                   <FileEdit size={13} />
                   Koreksi Jawaban
@@ -492,12 +529,12 @@ export default function KuisPage({
 
       {/* EMPTY STATE */}
       {filteredQuizzes.length === 0 && (
-        <div className="flex flex-col items-center justify-center rounded-[28px] bg-[#e9eef3] py-14 text-center shadow-[inset_2px_2px_5px_#cbd3db,inset_-2px_-2px_5px_#fff]">
-          <ClipboardCheck size={36} className="text-[#88989e]" />
-          <h3 className="mt-3 text-sm font-bold text-[#20272d]">
+        <div className="flex flex-col items-center justify-center rounded-[28px] bg-[#e8ecf2] py-14 text-center shadow-[inset_2px_2px_5px_#c8cfd8,inset_-2px_-2px_5px_#fff]">
+          <ClipboardCheck size={36} className="text-[#94a3b8]" />
+          <h3 className="mt-3 text-sm font-bold text-[#0f172a]">
             Tidak ada paket kuis ditemukan
           </h3>
-          <p className="mt-0.5 text-xs text-[#75848a]">
+          <p className="mt-0.5 text-xs text-[#64748b]">
             Coba sesuaikan kata kunci pencarian atau ubah filter status di atas.
           </p>
         </div>
@@ -512,7 +549,7 @@ export default function KuisPage({
         >
           <form onSubmit={submitQuiz}>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="block text-xs font-bold text-[#17345b]">
+              <label className="block text-xs font-bold text-[#0f172a]">
                 Mata Pelajaran
                 <select
                   className={`${field} mt-1`}
@@ -527,13 +564,13 @@ export default function KuisPage({
                   ))}
                 </select>
                 {form.errors.subject_id && (
-                  <span className="mt-1 block text-[11px] text-[#c0392b]">
+                  <span className="mt-1 block text-[11px] text-[#e11d48]">
                     {form.errors.subject_id}
                   </span>
                 )}
               </label>
 
-              <label className="block text-xs font-bold text-[#17345b]">
+              <label className="block text-xs font-bold text-[#0f172a]">
                 Rombel Target
                 <select
                   className={`${field} mt-1`}
@@ -548,14 +585,14 @@ export default function KuisPage({
                   ))}
                 </select>
                 {form.errors.school_class_id && (
-                  <span className="mt-1 block text-[11px] text-[#c0392b]">
+                  <span className="mt-1 block text-[11px] text-[#e11d48]">
                     {form.errors.school_class_id}
                   </span>
                 )}
               </label>
             </div>
 
-            <label className="mt-3 block text-xs font-bold text-[#17345b]">
+            <label className="mt-3 block text-xs font-bold text-[#0f172a]">
               Judul Asesmen / Evaluasi
               <input
                 className={`${field} mt-1`}
@@ -564,12 +601,12 @@ export default function KuisPage({
                 placeholder="Contoh: Evaluasi Formatif Vektor dan Geometri Ruang"
               />
               {form.errors.title && (
-                <span className="mt-1 block text-[11px] text-[#c0392b]">{form.errors.title}</span>
+                <span className="mt-1 block text-[11px] text-[#e11d48]">{form.errors.title}</span>
               )}
             </label>
 
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              <label className="block text-xs font-bold text-[#17345b]">
+              <label className="block text-xs font-bold text-[#0f172a]">
                 Tipe Asesmen
                 <select
                   className={`${field} mt-1`}
@@ -577,11 +614,15 @@ export default function KuisPage({
                   onChange={(event) => form.setData("type", event.target.value)}
                 >
                   <option value="Formatif">Formatif (Kuis Harian)</option>
-                  <option value="Sumatif">Sumatif (Ujian Blok / STS)</option>
+                  <option value="Kuis">Kuis</option>
+                  <option value="STS">STS (Sumatif Tengah Semester)</option>
+                  <option value="SAS">SAS (Sumatif Akhir Semester)</option>
+                  <option value="Sumatif">Sumatif</option>
+                  <option value="Praktik">Praktik</option>
                 </select>
               </label>
 
-              <label className="block text-xs font-bold text-[#17345b]">
+              <label className="block text-xs font-bold text-[#0f172a]">
                 Batas Waktu (Menit)
                 <input
                   className={`${field} mt-1`}
@@ -595,7 +636,7 @@ export default function KuisPage({
                 />
               </label>
 
-              <label className="block text-xs font-bold text-[#17345b]">
+              <label className="block text-xs font-bold text-[#0f172a]">
                 Status
                 <select
                   className={`${field} mt-1`}
@@ -612,10 +653,10 @@ export default function KuisPage({
 
             <div className="mt-5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#17345b]">
+                <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#0f172a]">
                   Butir Soal ({draftQuestions.length})
                 </span>
-                <span className="text-[10px] text-[#68777c]">
+                <span className="text-[10px] text-[#475569]">
                   PG dinilai otomatis, essay dikoreksi manual
                 </span>
               </div>
@@ -623,10 +664,10 @@ export default function KuisPage({
               {draftQuestions.map((question, index) => (
                 <div
                   key={index}
-                  className="rounded-2xl bg-[#edf2f6] p-3 shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff]"
+                  className="rounded-2xl bg-[#e8ecf2] p-3 shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-extrabold text-[#68777c]">
+                    <span className="text-[11px] font-extrabold text-[#475569]">
                       Soal #{index + 1}
                     </span>
                     <div className="flex items-center gap-2">
@@ -647,7 +688,7 @@ export default function KuisPage({
                                   ],
                           });
                         }}
-                        className="rounded-lg bg-[#e9eef3] px-2 py-1 text-[11px] font-bold text-[#17345b] outline-none"
+                        className="rounded-lg bg-[#e8ecf2] px-2 py-1 text-[11px] font-bold text-[#0f172a] outline-none"
                       >
                         <option value="mcq">Pilihan Ganda</option>
                         <option value="essay">Essay</option>
@@ -662,14 +703,14 @@ export default function KuisPage({
                             points: Math.min(100, Math.max(1, Number(event.target.value) || 1)),
                           })
                         }
-                        className="w-16 rounded-lg bg-[#e9eef3] px-2 py-1 text-[11px] font-bold text-[#17345b] outline-none"
+                        className="w-16 rounded-lg bg-[#e8ecf2] px-2 py-1 text-[11px] font-bold text-[#0f172a] outline-none"
                         title="Poin soal"
                       />
                       {draftQuestions.length > 1 && (
                         <button
                           type="button"
                           onClick={() => removeQuestion(index)}
-                          className="rounded-full p-1.5 text-[#c0392b] transition hover:bg-[#f7e1df]"
+                          className="rounded-full p-1.5 text-[#e11d48] transition hover:bg-[#f7e1df]"
                           title="Hapus soal"
                         >
                           <Trash2 size={13} />
@@ -686,7 +727,7 @@ export default function KuisPage({
                         ? "Tulis pertanyaan pilihan ganda..."
                         : "Tulis pertanyaan essay..."
                     }
-                    className="mt-2 min-h-16 w-full rounded-xl bg-[#e9eef3] p-2.5 text-xs text-[#20272d] outline-none"
+                    className="mt-2 min-h-16 w-full rounded-xl bg-[#e8ecf2] p-2.5 text-xs text-[#0f172a] outline-none"
                   />
 
                   {question.type === "mcq" && (
@@ -698,7 +739,7 @@ export default function KuisPage({
                             name={`correct-${index}`}
                             checked={option.correct}
                             onChange={() => markCorrectOption(index, optionIndex)}
-                            className="accent-[#087b79]"
+                            className="accent-[#2563eb]"
                             title="Tandai jawaban benar"
                           />
                           <input
@@ -707,11 +748,11 @@ export default function KuisPage({
                               updateOption(index, optionIndex, event.target.value)
                             }
                             placeholder={`Opsi ${String.fromCharCode(65 + optionIndex)}`}
-                            className="w-full rounded-lg bg-[#e9eef3] px-2.5 py-1.5 text-xs text-[#20272d] outline-none"
+                            className="w-full rounded-lg bg-[#e8ecf2] px-2.5 py-1.5 text-xs text-[#0f172a] outline-none"
                           />
                         </div>
                       ))}
-                      <p className="text-[10px] text-[#68777c]">
+                      <p className="text-[10px] text-[#475569]">
                         Pilih radio di samping jawaban yang benar.
                       </p>
                     </div>
@@ -723,7 +764,7 @@ export default function KuisPage({
                 <button
                   type="button"
                   onClick={() => setDraftQuestions((previous) => [...previous, emptyMcqQuestion()])}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#e9eef3] px-3 py-1.5 text-[11px] font-bold text-[#17345b] shadow-[2px_2px_5px_#cbd3db,-2px_-2px_5px_#fff]"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#e8ecf2] px-3 py-1.5 text-[11px] font-bold text-[#0f172a] shadow-[2px_2px_5px_#c8cfd8,-2px_-2px_5px_#fff]"
                 >
                   <Plus size={13} /> Pilihan Ganda
                 </button>
@@ -732,14 +773,14 @@ export default function KuisPage({
                   onClick={() =>
                     setDraftQuestions((previous) => [...previous, emptyEssayQuestion()])
                   }
-                  className="inline-flex items-center gap-1 rounded-full bg-[#e9eef3] px-3 py-1.5 text-[11px] font-bold text-[#17345b] shadow-[2px_2px_5px_#cbd3db,-2px_-2px_5px_#fff]"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#e8ecf2] px-3 py-1.5 text-[11px] font-bold text-[#0f172a] shadow-[2px_2px_5px_#c8cfd8,-2px_-2px_5px_#fff]"
                 >
                   <Plus size={13} /> Essay
                 </button>
               </div>
 
               {questionError && (
-                <p className="text-xs font-semibold text-[#c0392b]">{questionError}</p>
+                <p className="text-xs font-semibold text-[#e11d48]">{questionError}</p>
               )}
             </div>
 
@@ -760,21 +801,21 @@ export default function KuisPage({
       {/* MODAL KOREKSI ASESMEN ESSAY (SPLIT-VIEW) */}
       {modalGrading && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-sm">
-          <div className="flex h-[90vh] w-full max-w-5xl flex-col rounded-[32px] bg-[#e9eef3] p-6 shadow-[10px_10px_25px_#b8c2cc]">
+          <div className="flex h-[90vh] w-full max-w-5xl flex-col rounded-[32px] bg-[#e8ecf2] p-6 shadow-[10px_10px_25px_#c8cfd8]">
             {/* MODAL TOP BAR */}
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#d8e1e8] pb-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#d5dce6] pb-4">
               <div className="min-w-0">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#68777c]">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#475569]">
                   Koreksi Jawaban Essay Siswa
                 </span>
-                <h3 className="text-base font-extrabold text-[#17345b]">
+                <h3 className="text-base font-extrabold text-[#0f172a]">
                   {modalGrading.title} — {modalGrading.rombel}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setModalGradingId(null)}
-                className="rounded-full bg-[#e9eef3] px-3.5 py-1 text-xs font-bold text-[#68777c] shadow-[2px_2px_5px_#cbd3db,-2px_-2px_5px_#fff] hover:text-[#17345b]"
+                className="rounded-full bg-[#e8ecf2] px-3.5 py-1 text-xs font-bold text-[#475569] shadow-[2px_2px_5px_#c8cfd8,-2px_-2px_5px_#fff] hover:text-[#0f172a]"
               >
                 Tutup [ESC]
               </button>
@@ -783,8 +824,8 @@ export default function KuisPage({
             {/* SPLIT CANVAS CONTAINER */}
             <div className="mt-4 grid flex-1 grid-cols-1 gap-6 overflow-hidden md:grid-cols-[300px_1fr]">
               {/* SISI KIRI: DAFTAR SISWA */}
-              <div className="flex flex-col rounded-2xl bg-[#edf2f6] p-3 shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff]">
-                <span className="mb-2 block px-2 text-[10px] font-bold uppercase tracking-wider text-[#68777c]">
+              <div className="flex flex-col rounded-2xl bg-[#e8ecf2] p-3 shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff]">
+                <span className="mb-2 block px-2 text-[10px] font-bold uppercase tracking-wider text-[#475569]">
                   Antrean Respons ({gradingSubmissions.length})
                 </span>
                 <div className="flex-1 space-y-1.5 overflow-y-auto pr-1">
@@ -797,8 +838,8 @@ export default function KuisPage({
                         onClick={() => selectStudentForGrading(sub)}
                         className={`w-full rounded-xl p-2.5 text-left transition ${
                           isActive
-                            ? "bg-[#17345b] text-white shadow-sm"
-                            : "bg-[#e9eef3] text-[#20272d] hover:bg-white/40"
+                            ? "bg-[#2563eb] text-white shadow-[3px_3px_6px_#c8cfd8,-3px_-3px_6px_#ffffff]"
+                            : "bg-[#e8ecf2] text-[#0f172a] hover:bg-white/40"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -806,22 +847,26 @@ export default function KuisPage({
                             {sub.student?.user?.name ?? "Siswa"}
                           </strong>
                           {sub.is_graded ? (
-                            <Check size={13} className={isActive ? "text-[#34d399]" : "text-[#087b79]"} />
+                            <Check size={13} className={isActive ? "text-[#34d399]" : "text-[#2563eb]"} />
                           ) : (
                             <span className="h-2 w-2 shrink-0 rounded-full bg-[#ef4444]" />
                           )}
                         </div>
                         <div className="mt-1 flex items-center justify-between text-[11px] opacity-80">
-                          <span>PG: {sub.mcq_score}/100</span>
+                          <span>Skor: {sub.score !== null ? `${sub.score}/100` : "-"}</span>
                           <span>
-                            Essay: {sub.essay_score !== null ? `${sub.essay_score}/100` : "Pending"}
+                            {sub.status === "graded"
+                              ? "Selesai"
+                              : sub.status === "submitted"
+                                ? "Perlu Koreksi"
+                                : "Proses"}
                           </span>
                         </div>
                       </button>
                     );
                   })}
                   {gradingSubmissions.length === 0 && (
-                    <p className="rounded-xl bg-[#e9eef3] p-3 text-[11px] text-[#68777c]">
+                    <p className="rounded-xl bg-[#e8ecf2] p-3 text-[11px] text-[#475569]">
                       Belum ada siswa yang mengumpulkan kuis ini.
                     </p>
                   )}
@@ -832,11 +877,11 @@ export default function KuisPage({
               <div className="flex flex-col justify-between overflow-y-auto pr-2">
                 <div className="space-y-4">
                   {/* INFORMASI BUTIR SOAL */}
-                  <div className="rounded-2xl bg-[#edf2f6] p-4 shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff]">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#087b79]">
+                  <div className="rounded-2xl bg-[#e8ecf2] p-4 shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#2563eb]">
                       Butir Soal Essay (Bobot Maks: {essayQuestion?.points ?? 0} Poin)
                     </span>
-                    <p className="mt-1 text-xs font-bold leading-relaxed text-[#20272d]">
+                    <p className="mt-1 text-xs font-bold leading-relaxed text-[#0f172a]">
                       {essayQuestion?.question_text ??
                         "Kuis ini tidak memiliki butir soal essay."}
                     </p>
@@ -844,10 +889,10 @@ export default function KuisPage({
 
                   {/* JAWABAN SISWA */}
                   <div>
-                    <span className="text-[11px] font-bold text-[#68777c]">
+                    <span className="text-[11px] font-bold text-[#475569]">
                       Jawaban dari {activeSubmission?.student?.user?.name ?? "Siswa"}:
                     </span>
-                    <div className="mt-1 min-h-16 rounded-2xl bg-[#edf2f6] p-4 text-xs leading-relaxed text-[#20272d] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff]">
+                    <div className="mt-1 min-h-16 rounded-2xl bg-[#e8ecf2] p-4 text-xs leading-relaxed text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff]">
                       "{activeEssayAnswer}"
                     </div>
                   </div>
@@ -855,50 +900,54 @@ export default function KuisPage({
                   {/* RUBRIK SCORE & FEEDBACK FORM */}
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-bold text-[#17345b]">
-                        Nilai Essay (0–100)
+                      <label className="block text-xs font-bold text-[#0f172a]">
+                        Nilai Essay (0–{essayQuestion?.points ?? 0} Poin)
                       </label>
                       <input
                         type="number"
                         min="0"
-                        max="100"
+                        max={essayQuestion?.points ?? 0}
                         value={currentEssayInput}
-                        onChange={(e) => setCurrentEssayInput(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
-                        className="mt-1 w-full rounded-xl bg-[#edf2f6] p-2.5 text-xs font-bold text-[#17345b] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff] outline-none"
+                        onChange={(e) =>
+                          setCurrentEssayInput(
+                            Math.min(
+                              essayQuestion?.points ?? 0,
+                              Math.max(0, Number(e.target.value) || 0),
+                            ),
+                          )
+                        }
+                        className="mt-1 w-full rounded-xl bg-[#e8ecf2] p-2.5 text-xs font-bold text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff] outline-none"
                       />
                     </div>
 
-                    <div className="flex flex-col justify-center rounded-xl bg-[#e9eef3] p-2.5 shadow-[2px_2px_5px_#cbd3db,-2px_-2px_5px_#fff]">
-                      <span className="text-[10px] font-bold text-[#68777c]">Kalkulasi Nilai Akhir:</span>
-                      <strong className="text-sm font-extrabold text-[#17345b]">
-                        {activeSubmission
-                          ? Math.round((activeSubmission.mcq_score + currentEssayInput) / 2)
-                          : 0}{" "}
-                        / 100
+                    <div className="flex flex-col justify-center rounded-xl bg-[#e8ecf2] p-2.5 shadow-[2px_2px_5px_#c8cfd8,-2px_-2px_5px_#fff]">
+                      <span className="text-[10px] font-bold text-[#475569]">Kalkulasi Nilai Akhir:</span>
+                      <strong className="text-sm font-extrabold text-[#0f172a]">
+                        {activeSubmission ? previewScore : 0} / 100
                       </strong>
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#17345b]">
+                    <label className="block text-xs font-bold text-[#0f172a]">
                       Catatan Evaluasi / Feedback Guru:
                     </label>
                     <textarea
                       value={currentFeedbackInput}
                       onChange={(e) => setCurrentFeedbackInput(e.target.value)}
                       placeholder="Berikan catatan perbaikan atau apresiasi terhadap hasil jawaban siswa..."
-                      className="mt-1 min-h-20 w-full rounded-xl bg-[#edf2f6] p-2.5 text-xs text-[#20272d] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff] outline-none"
+                      className="mt-1 min-h-20 w-full rounded-xl bg-[#e8ecf2] p-2.5 text-xs text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff] outline-none"
                     />
                   </div>
                 </div>
 
                 {/* BOTTOM ACTION */}
-                <div className="mt-5 flex items-center justify-end gap-3 border-t border-[#d8e1e8] pt-3">
+                <div className="mt-5 flex items-center justify-end gap-3 border-t border-[#d5dce6] pt-3">
                   <button
                     type="button"
                     onClick={saveGrading}
                     disabled={!activeSubmission}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#17345b] px-5 py-2 text-xs font-bold text-white shadow-[2px_2px_6px_#cbd3db] transition hover:bg-[#102743] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#2563eb] px-5 py-2 text-xs font-bold text-white shadow-[2px_2px_6px_#c8cfd8] transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Save size={14} />
                     Simpan Nilai & Berikan Feedback
@@ -953,7 +1002,7 @@ export function MatriksPage() {
       {/* TOP STATS & FILTER BAR */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         {/* ROMBEL PILL SELECTOR */}
-        <div className="flex items-center gap-1.5 rounded-full bg-[#e9eef3] p-1 shadow-[3px_3px_7px_#cbd3db,-3px_-3px_7px_#fff]">
+        <div className="flex items-center gap-1.5 rounded-full bg-[#e8ecf2] p-1 shadow-[3px_3px_7px_#c8cfd8,-3px_-3px_7px_#fff]">
           {["XII MIPA 1", "XI MIPA 2"].map((cls) => (
             <button
               key={cls}
@@ -961,8 +1010,8 @@ export function MatriksPage() {
               onClick={() => setSelectedClass(cls)}
               className={`rounded-full px-4 py-1.5 text-[11px] font-bold transition ${
                 selectedClass === cls
-                  ? "bg-[#17345b] text-white shadow-sm"
-                  : "text-[#68777c] hover:text-[#17345b]"
+                  ? "bg-[#2563eb] text-white shadow-[3px_3px_6px_#c8cfd8,-3px_-3px_6px_#ffffff]"
+                  : "text-[#475569] hover:text-[#0f172a]"
               }`}
             >
               {cls}
@@ -972,30 +1021,30 @@ export function MatriksPage() {
 
         {/* KKTP SUMMARY METRICS */}
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#dcebea] px-3.5 py-1.5 text-xs font-bold text-[#087b79]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#dbeafe] px-3.5 py-1.5 text-xs font-bold text-[#2563eb]">
             <CheckCircle2 size={13} /> 80% Siswa Tuntas KKTP
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fadbd8] px-3.5 py-1.5 text-xs font-bold text-[#c0392b]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fadbd8] px-3.5 py-1.5 text-xs font-bold text-[#e11d48]">
             <AlertCircle size={13} /> 1 Perlu Remedial
           </span>
         </div>
       </div>
 
       {/* MATRIX TABLE CARD */}
-      <div className="rounded-[28px] bg-[#e9eef3] p-5 shadow-[6px_6px_14px_#cbd3db,-6px_-6px_14px_#fff] sm:p-7">
+      <div className="rounded-[28px] bg-[#e8ecf2] p-5 shadow-[6px_6px_14px_#c8cfd8,-6px_-6px_14px_#fff] sm:p-7">
         {/* SUBHEADER: SEARCH */}
-        <div className="flex items-center justify-between pb-4 border-b border-[#d8e1e8]">
-          <div className="flex items-center gap-2.5 rounded-full bg-[#edf2f6] px-4 py-2 text-xs shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff] w-full sm:w-72">
-            <Search size={15} className="text-[#68777c]" />
+        <div className="flex items-center justify-between pb-4 border-b border-[#d5dce6]">
+          <div className="flex items-center gap-2.5 rounded-full bg-[#e8ecf2] px-4 py-2 text-xs shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff] w-full sm:w-72">
+            <Search size={15} className="text-[#475569]" />
             <input
               type="text"
               placeholder="Cari siswa dalam matriks..."
-              className="w-full bg-transparent outline-none text-xs text-[#20272d]"
+              className="w-full bg-transparent outline-none text-xs text-[#0f172a]"
               value={searchStudent}
               onChange={(e) => setSearchStudent(e.target.value)}
             />
           </div>
-          <span className="text-[11px] font-bold text-[#68777c] hidden sm:block">
+          <span className="text-[11px] font-bold text-[#475569] hidden sm:block">
             Target Capaian KKTP: 70.0
           </span>
         </div>
@@ -1004,7 +1053,7 @@ export function MatriksPage() {
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[720px] text-left">
             <thead>
-              <tr className="border-b border-[#d8e1e8] text-[11px] font-extrabold uppercase tracking-wider text-[#68777c]">
+              <tr className="border-b border-[#d5dce6] text-[11px] font-extrabold uppercase tracking-wider text-[#475569]">
                 <th className="py-3 px-3">Nama Siswa</th>
                 <th className="py-3 px-3 text-center">Modul 01</th>
                 <th className="py-3 px-3 text-center">Modul 02</th>
@@ -1013,20 +1062,20 @@ export function MatriksPage() {
                 <th className="py-3 px-3 text-center">Status Kelulusan</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#dce4ea] text-xs">
+            <tbody className="divide-y divide-[#d5dce6] text-xs">
               {filtered.map((student) => {
                 const isPassed = student.quizScore >= 70;
 
                 return (
                   <tr key={student.id} className="transition hover:bg-white/30">
                     <td className="py-3.5 px-3">
-                      <strong className="block font-bold text-[#20272d]">{student.name}</strong>
-                      <span className="text-[11px] text-[#718086]">NISN: {student.nisn}</span>
+                      <strong className="block font-bold text-[#0f172a]">{student.name}</strong>
+                      <span className="text-[11px] text-[#64748b]">NISN: {student.nisn}</span>
                     </td>
 
                     {/* MODUL 1 CHECK */}
                     <td className="py-3.5 px-3 text-center">
-                      <span className="inline-grid h-7 w-7 place-items-center rounded-full bg-[#edf2f6] text-[#087b79] shadow-[inset_1px_1px_2px_#cbd3db,inset_-1px_-1px_2px_#fff]">
+                      <span className="inline-grid h-7 w-7 place-items-center rounded-full bg-[#e8ecf2] text-[#2563eb] shadow-[inset_1px_1px_2px_#c8cfd8,inset_-1px_-1px_2px_#fff]">
                         <CheckCircle2 size={15} />
                       </span>
                     </td>
@@ -1034,11 +1083,11 @@ export function MatriksPage() {
                     {/* MODUL 2 CHECK */}
                     <td className="py-3.5 px-3 text-center">
                       {student.m2 ? (
-                        <span className="inline-grid h-7 w-7 place-items-center rounded-full bg-[#edf2f6] text-[#087b79] shadow-[inset_1px_1px_2px_#cbd3db,inset_-1px_-1px_2px_#fff]">
+                        <span className="inline-grid h-7 w-7 place-items-center rounded-full bg-[#e8ecf2] text-[#2563eb] shadow-[inset_1px_1px_2px_#c8cfd8,inset_-1px_-1px_2px_#fff]">
                           <CheckCircle2 size={15} />
                         </span>
                       ) : (
-                        <span className="inline-grid h-7 w-7 place-items-center rounded-full bg-[#edf2f6] text-[#b45309] shadow-[inset_1px_1px_2px_#cbd3db,inset_-1px_-1px_2px_#fff]">
+                        <span className="inline-grid h-7 w-7 place-items-center rounded-full bg-[#e8ecf2] text-[#b45309] shadow-[inset_1px_1px_2px_#c8cfd8,inset_-1px_-1px_2px_#fff]">
                           <AlertCircle size={15} />
                         </span>
                       )}
@@ -1047,11 +1096,11 @@ export function MatriksPage() {
                     {/* MODUL 3 CHECK */}
                     <td className="py-3.5 px-3 text-center">
                       {student.m3 ? (
-                        <span className="inline-grid h-7 w-7 place-items-center rounded-full bg-[#edf2f6] text-[#087b79] shadow-[inset_1px_1px_2px_#cbd3db,inset_-1px_-1px_2px_#fff]">
+                        <span className="inline-grid h-7 w-7 place-items-center rounded-full bg-[#e8ecf2] text-[#2563eb] shadow-[inset_1px_1px_2px_#c8cfd8,inset_-1px_-1px_2px_#fff]">
                           <CheckCircle2 size={15} />
                         </span>
                       ) : (
-                        <span className="inline-grid h-7 w-7 place-items-center rounded-full bg-[#edf2f6] text-[#94a3b8] shadow-[inset_1px_1px_2px_#cbd3db,inset_-1px_-1px_2px_#fff]">
+                        <span className="inline-grid h-7 w-7 place-items-center rounded-full bg-[#e8ecf2] text-[#94a3b8] shadow-[inset_1px_1px_2px_#c8cfd8,inset_-1px_-1px_2px_#fff]">
                           <span className="text-[10px] font-bold">—</span>
                         </span>
                       )}
@@ -1059,7 +1108,7 @@ export function MatriksPage() {
 
                     {/* SKOR KUIS */}
                     <td className="py-3.5 px-3 text-center">
-                      <span className="font-extrabold text-[#17345b] text-sm">
+                      <span className="font-extrabold text-[#0f172a] text-sm">
                         {student.quizScore}
                       </span>
                     </td>
@@ -1069,8 +1118,8 @@ export function MatriksPage() {
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold ${
                           isPassed
-                            ? "bg-[#dcebea] text-[#087b79]"
-                            : "bg-[#fadbd8] text-[#c0392b]"
+                            ? "bg-[#dbeafe] text-[#2563eb]"
+                            : "bg-[#fadbd8] text-[#e11d48]"
                         }`}
                       >
                         {isPassed ? "Tuntas KKTP" : "Perlu Remedial"}

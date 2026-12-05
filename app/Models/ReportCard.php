@@ -4,28 +4,41 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ReportCard extends Model
 {
     protected $guarded = ['id'];
 
-    public function academicYear(): BelongsTo
+    protected function casts(): array
     {
-        return $this->belongsTo(AcademicYear::class);
+        return [
+            'attendance_present' => 'decimal:2',
+            'published_at' => 'datetime',
+        ];
     }
 
-    public function schoolClass(): BelongsTo
-    {
-        return $this->belongsTo(SchoolClass::class, 'school_class_id');
-    }
-
+    // Siswa pemilik rapor
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class);
     }
 
-    public function homeroomTeacher(): BelongsTo
+    // Semester rapor
+    public function semester(): BelongsTo
     {
-        return $this->belongsTo(Teacher::class, 'homeroom_teacher_id');
+        return $this->belongsTo(Semester::class);
+    }
+
+    // Penugasan wali kelas saat rapor dibuat
+    public function homeroomAssignment(): BelongsTo
+    {
+        return $this->belongsTo(HomeroomAssignment::class);
+    }
+
+    // Rincian nilai setiap mata pelajaran
+    public function details(): HasMany
+    {
+        return $this->hasMany(ReportCardDetail::class);
     }
 }

@@ -10,28 +10,52 @@ class Quiz extends Model
 {
     protected $guarded = ['id'];
 
-    public function teacher(): BelongsTo
+    protected function casts(): array
     {
-        return $this->belongsTo(Teacher::class);
+        return [
+            'duration_minutes' => 'integer',
+            'passing_score' => 'decimal:2',
+            'start_at' => 'datetime',
+            'end_at' => 'datetime',
+            'shuffle_questions' => 'boolean',
+            'show_result_immediately' => 'boolean',
+            'is_published' => 'boolean',
+        ];
     }
 
-    public function schoolClass(): BelongsTo
+    // Pertemuan
+    public function meeting(): BelongsTo
     {
-        return $this->belongsTo(SchoolClass::class, 'school_class_id');
+        return $this->belongsTo(Meeting::class);
     }
 
-    public function subject(): BelongsTo
+    // Penugasan mengajar
+    public function teachingAssignment(): BelongsTo
     {
-        return $this->belongsTo(Subject::class);
+        return $this->belongsTo(TeachingAssignment::class);
     }
 
+    // Pembuat kuis
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    // Asesmen nilai yang terhubung (untuk sinkronisasi ke rekap nilai)
+    public function assessment(): BelongsTo
+    {
+        return $this->belongsTo(Assessment::class);
+    }
+
+    // Daftar pertanyaan
     public function questions(): HasMany
     {
         return $this->hasMany(QuizQuestion::class);
     }
 
-    public function submissions(): HasMany
+    // Percobaan pengerjaan siswa
+    public function attempts(): HasMany
     {
-        return $this->hasMany(QuizSubmission::class);
+        return $this->hasMany(QuizAttempt::class);
     }
 }

@@ -1,15 +1,17 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-type ButtonVariant = "primary" | "secondary" | "ghost";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive";
 type ButtonSize = "sm" | "md" | "lg";
 
 export const variants: Record<ButtonVariant, string> = {
   primary:
-    "inline-flex items-center justify-center gap-2 rounded-full bg-[#17345b] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#102743]",
+    "inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#3b82f6] to-[#2563eb] px-5 py-3 text-sm font-bold text-white shadow-[5px_5px_10px_#c8cfd8,-5px_-5px_10px_#ffffff] transition-all hover:brightness-105 active:scale-[0.98] active:shadow-[inset_4px_4px_8px_#1d4ed8]",
   secondary:
-    "inline-flex items-center justify-center gap-2 rounded-full bg-[#e9eef3] px-5 py-3 text-sm font-semibold text-[#17345b] shadow-[5px_5px_12px_#cad2da,-5px_-5px_12px_#fff]",
+    "inline-flex items-center justify-center gap-2 rounded-2xl bg-[#e8ecf2] px-5 py-3 text-sm font-semibold text-[#0f172a] shadow-[5px_5px_10px_#c8cfd8,-5px_-5px_10px_#ffffff] transition-all hover:text-[#2563eb] active:shadow-[inset_4px_4px_8px_#c8cfd8,inset_-4px_-4px_8px_#ffffff]",
   ghost:
-    "inline-flex items-center justify-center gap-2 rounded-full bg-transparent px-5 py-3 text-sm font-bold",
+    "inline-flex items-center justify-center gap-2 rounded-2xl bg-transparent px-5 py-3 text-sm font-bold text-[#475569] transition-colors hover:text-[#2563eb] active:shadow-[inset_4px_4px_8px_#c8cfd8,inset_-4px_-4px_8px_#ffffff]",
+  destructive:
+    "inline-flex items-center justify-center gap-2 rounded-2xl bg-rose-600 px-5 py-3 text-sm font-bold text-white shadow-[5px_5px_10px_#c8cfd8,-5px_-5px_10px_#ffffff] transition-all hover:bg-rose-700 active:scale-[0.98] active:shadow-[inset_4px_4px_8px_#be123c]",
 };
 
 export const sizes: Record<ButtonSize, string> = {

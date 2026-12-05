@@ -150,7 +150,7 @@ function NavigationMenuIndicator({
       )}
       {...props}
     >
-      <div className="bg-border relative top-[60%] h-2 w-2 rotate-45 rounded-tl-sm shadow-md" />
+      <div className="bg-border relative top-[60%] h-2 w-2 rotate-45 rounded-tl-sm shadow-[5px_5px_10px_#c8cfd8,-5px_-5px_10px_#ffffff]" />
     </NavigationMenuPrimitive.Indicator>
   )
 }

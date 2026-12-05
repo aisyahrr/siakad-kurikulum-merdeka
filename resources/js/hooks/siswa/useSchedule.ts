@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from "react";
-import { getStudentSchedule, subjects, teachers } from "@/data/academic.data";
+import { usePage } from "@inertiajs/react";
 
 export interface ScheduleItem {
   id: string | number;
@@ -27,10 +27,24 @@ export const DAYS = [
 ] as const;
 export type DayType = (typeof DAYS)[number];
 
+interface DbSchedule {
+  id: number | string;
+  day: string;
+  time: string;
+  subjectName: string;
+  topic: string;
+  teacher: { user: { name: string } } | null;
+  room: string;
+  sks: number;
+  subject_id: number | string;
+}
+
 export function useSchedule(
-  studentId: string = "student-alya",
   initialDay: DayType = "Rabu",
 ) {
+  const { props } = usePage<{ dbSchedules?: DbSchedule[] }>();
+  const dbSchedules = props.dbSchedules || [];
+
   const [selectedDay, setSelectedDay] = useState<DayType>(initialDay);
   const [isSynced, setIsSynced] = useState<boolean>(() => {
     return localStorage.getItem("siakad-calendar-synced") === "true";
@@ -38,29 +52,29 @@ export function useSchedule(
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [showCalendar, setShowCalendar] = useState<boolean>(false);
 
-  // Raw Schedule mapping
+  // Map backend schedules to ScheduleItem
   const allSchedules = useMemo<ScheduleItem[]>(() => {
-    return getStudentSchedule(studentId).map((item, index) => ({
+    return dbSchedules.map((item, index) => ({
       id: item.id,
       day: item.day,
       time: item.time,
       duration: "Durasi: 90 Menit",
       session: `Sesi ${String(index + 1).padStart(2, "0")}`,
-      subject:
-        subjects.find((s) => s.id === item.subjectId)?.name ?? "Mata Pelajaran",
+      subject: item.subjectName,
       topic: item.topic,
-      teacher: teachers.find((t) => t.id === item.teacherId)?.name ?? "Guru",
+      teacher: item.teacher?.user?.name ?? "Guru",
       room: item.room,
       sks: item.sks,
       type: "Pembelajaran",
       typeColor: "blue",
       icon: "book",
     }));
-  }, [studentId]);
+  }, [dbSchedules]);
 
   // Filter jadwal hari aktif
   const daySchedules = useMemo(() => {
-    return allSchedules.filter((item) => item.day === selectedDay);
+    const target = selectedDay.trim().toLowerCase();
+    return allSchedules.filter((item) => item.day.trim().toLowerCase() === target);
   }, [allSchedules, selectedDay]);
 
   // Kalkulasi Total SKS hari aktif
@@ -74,7 +88,7 @@ export function useSchedule(
 
     daySchedules.forEach((item) => {
       const match = item.time.match(
-        /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/,
+        /(\d{1,2}):(\d{2})\s*–\s*(\d{1,2}):(\d{2})/,
       );
       if (!match) return;
 

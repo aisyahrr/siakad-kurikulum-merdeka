@@ -9,33 +9,29 @@ class Grade extends Model
 {
     protected $guarded = ['id'];
 
-    public function academicYear(): BelongsTo
+    protected function casts(): array
     {
-        return $this->belongsTo(AcademicYear::class);
+        return [
+            'score' => 'decimal:2',
+            'graded_at' => 'datetime',
+        ];
     }
 
-    public function schoolClass(): BelongsTo
+    // Penilaian yang menjadi sumber nilai
+    public function assessment(): BelongsTo
     {
-        return $this->belongsTo(SchoolClass::class, 'school_class_id');
+        return $this->belongsTo(Assessment::class);
     }
 
-    public function subject(): BelongsTo
-    {
-        return $this->belongsTo(Subject::class);
-    }
-
-    public function teacher(): BelongsTo
-    {
-        return $this->belongsTo(Teacher::class);
-    }
-
+    // Siswa yang menerima nilai
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class);
     }
 
-    public function assessmentComponent(): BelongsTo
+    // User yang memberikan nilai
+    public function grader(): BelongsTo
     {
-        return $this->belongsTo(AssessmentComponent::class);
+        return $this->belongsTo(User::class, 'graded_by');
     }
 }

@@ -10,28 +10,29 @@ class AttendanceSession extends Model
 {
     protected $guarded = ['id'];
 
-    public function teacher(): BelongsTo
+    protected function casts(): array
     {
-        return $this->belongsTo(Teacher::class);
+        return [
+            'attendance_date' => 'date',
+            'start_time' => 'datetime:H:i',
+        ];
     }
 
-    public function schoolClass(): BelongsTo
+    // Penugasan mengajar
+    public function teachingAssignment(): BelongsTo
     {
-        return $this->belongsTo(SchoolClass::class, 'school_class_id');
+        return $this->belongsTo(TeachingAssignment::class);
     }
 
-    public function subject(): BelongsTo
+    // Detail kehadiran siswa
+    public function studentAttendances(): HasMany
     {
-        return $this->belongsTo(Subject::class);
+        return $this->hasMany(StudentAttendance::class);
     }
 
-    public function meeting(): BelongsTo
+    // User yang membuat sesi presensi
+    public function creator(): BelongsTo
     {
-        return $this->belongsTo(Meeting::class);
-    }
-
-    public function attendances(): HasMany
-    {
-        return $this->hasMany(Attendance::class);
+        return $this->belongsTo(User::class, 'created_by');
     }
 }

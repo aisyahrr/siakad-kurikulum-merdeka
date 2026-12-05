@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from "react";
-import { student as defaultStudent } from "../../constants/dummy/student";
+import { usePage } from "@inertiajs/react";
 
 export interface ReportHistoryItem {
     code: string;
@@ -12,40 +12,66 @@ export interface ReportHistoryItem {
     attendance: string;
 }
 
-const INITIAL_HISTORY: ReportHistoryItem[] = [
-    {
-        code: "05",
-        semester: "Semester 5 (Genap 2023/2024)",
-        badge: "Tuntas",
-        detail: "Kelas XI MIPA 1 • Wali Kelas: Drs. Bambang Supeno",
-        average: "88.2",
-        rank: "#3",
-        rankTotal: "/ 36",
-        attendance: "98%",
-    },
-    {
-        code: "04",
-        semester: "Semester 4 (Ganjil 2023/2024)",
-        badge: "Tuntas",
-        detail: "Kelas XI MIPA 1 • Wali Kelas: Drs. Bambang Supeno",
-        average: "87.6",
-        rank: "#4",
-        rankTotal: "/ 36",
-        attendance: "96%",
-    },
-    {
-        code: "03",
-        semester: "Semester 3 (Genap 2022/2023)",
-        badge: "Tuntas",
-        detail: "Kelas X MIPA 2 • Wali Kelas: Siti Nurhaliza, S.Pd",
-        average: "86.9",
-        rank: "#5",
-        rankTotal: "/ 35",
-        attendance: "99%",
-    },
-];
+interface StudentReportProps {
+    student?: {
+        id: number;
+        nisn?: string;
+        user?: {
+            name?: string;
+            email?: string;
+            profile_photo_url?: string;
+        };
+    };
+    reportCard?: {
+        id: number;
+        gpa?: number | string;
+        attendance_present?: number | string;
+        rank?: number | null;
+        notes?: string | null;
+        teacher_notes?: string | null;
+        status?: string;
+        school_class?: {
+            name?: string;
+        };
+        homeroom_assignment?: {
+            teacher?: {
+                user?: {
+                    name?: string;
+                };
+            };
+        };
+        homeroom_teacher?: {
+            user?: {
+                name?: string;
+            };
+        };
+    } | null;
+    currentClass?: {
+        name?: string;
+    } | null;
+    dbGrades?: {
+        id: number;
+        score: number | string;
+        assessment?: {
+            teaching_assignment?: {
+                subject?: {
+                    name?: string;
+                };
+            };
+        };
+    }[];
+    reportHistory?: ReportHistoryItem[];
+    activeYear?: {
+        name?: string;
+        year?: string;
+        academic_year?: string;
+    } | null;
+}
 
 export function useStudentReport() {
+    const { props } = usePage();
+    const pageProps = props as unknown as StudentReportProps;
+
     const [activeTab, setActiveTab] = useState<"current" | "archive">(
         "current",
     );
@@ -54,14 +80,42 @@ export function useStudentReport() {
     const [previewReport, setPreviewReport] =
         useState<ReportHistoryItem | null>(null);
 
-    // Pengurutan arsip riwayat semester
+    const dbStudent = pageProps.student;
+    const reportCard = pageProps.reportCard;
+    const grades = pageProps.dbGrades ?? [];
+
+    const averageGrade = useMemo(() => {
+        if (grades.length === 0) return 0;
+
+        const total = grades.reduce(
+            (sum, grade) => sum + Number(grade.score || 0),
+            0,
+        );
+
+        return Number((total / grades.length).toFixed(1));
+    }, [grades]);
+
+    // Normalisasi data agar sesuai dengan struktur ReportPage.
+
+    const student = {
+        name: dbStudent?.user?.name ?? "-",
+        nisn: dbStudent?.nisn ?? "-",
+        className: pageProps.currentClass?.name ?? "-",
+        gpa: Number(reportCard?.attendance_present ?? 0), // Memperbaiki field gpa ke field yang tersedia di migrasi
+        rank: reportCard?.rank ?? "-",
+        homeroomTeacher: reportCard?.homeroom_assignment?.teacher?.user?.name ?? "-",
+        reportStatus: reportCard?.status ?? "Belum diterbitkan",
+        notes: reportCard?.teacher_notes ?? "-",
+    };
+
     const reportHistory = useMemo(() => {
-        return [...INITIAL_HISTORY].sort((a, b) => {
+        return [...(pageProps.reportHistory ?? [])].sort((a, b) => {
             const codeA = Number(a.code);
             const codeB = Number(b.code);
+
             return sortOrder === "desc" ? codeB - codeA : codeA - codeB;
         });
-    }, [sortOrder]);
+    }, [pageProps.reportHistory, sortOrder]);
 
     const toggleSortOrder = useCallback(() => {
         setSortOrder((prev) => (prev === "desc" ? "asc" : "desc"));
@@ -72,7 +126,10 @@ export function useStudentReport() {
     }, []);
 
     return {
-        student: defaultStudent,
+        student,
+        reportCard,
+        grades,
+        activeYear: pageProps.activeYear ?? null,
         activeTab,
         setActiveTab,
         sortOrder,

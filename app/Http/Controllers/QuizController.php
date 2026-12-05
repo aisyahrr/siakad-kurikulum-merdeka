@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AcademicYear;
+use App\Models\Assessment;
+use App\Models\Grade;
 use App\Models\Quiz;
-use App\Models\QuizOption;
-use App\Models\QuizQuestion;
-use App\Models\QuizSubmission;
-use App\Models\SchoolClass;
-use App\Models\StudentAnswer;
-use App\Models\Subject;
+use App\Models\QuizAnswer;
+use App\Models\QuizAttempt;
+use App\Models\Semester;
+use App\Models\Student;
+use App\Models\Teacher;
+use App\Models\TeachingAssignment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -16,43 +19,133 @@ use Inertia\Inertia;
 
 class QuizController extends Controller
 {
+    /**
+     * Peta label asesmen ramah guru ke tipe quiz + tipe asesmen nilai.
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    private const TYPE_MAP = [
+        'formatif' => ['quiz', 'assignment'],
+        'kuis' => ['quiz', 'assignment'],
+        'praktik' => ['practice', 'assignment'],
+        'sts' => ['exam', 'midterm'],
+        'sas' => ['exam', 'final'],
+        'sumatif' => ['exam', 'final'],
+    ];
+
+    /**
+     * @return array{0: Teacher, 1: AcademicYear, 2: Semester}
+     */
+    private function activeContext(Request $request): array
+    {
+        $teacher = Teacher::where('user_id', $request->user()->id)->firstOrFail();
+        $year = AcademicYear::where('is_active', true)->firstOrFail();
+        $semester = Semester::where('academic_year_id', $year->id)
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        return [$teacher, $year, $semester];
+    }
+
+    private function authorizeAssignment(
+        TeachingAssignment $assignment,
+        Teacher $teacher,
+        Semester $semester
+    ): void {
+        abort_unless(
+            (int) $assignment->teacher_id === (int) $teacher->id &&
+                (int) $assignment->semester_id === (int) $semester->id,
+            403
+        );
+    }
+
     public function index(Request $request)
     {
-        $teacher = $request->user()->teacher;
+        try {
+            [$teacher, , $semester] = $this->activeContext($request);
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            return Inertia::render('guru/KuisPage', [
+                'dbQuizzes' => [],
+                'assignments' => [],
+                'subjects' => [],
+                'classes' => [],
+            ]);
+        }
 
-        $quizzes = Quiz::with([
-            'schoolClass',
-            'subject',
-            'questions.options',
-            'submissions.student.user',
-            'submissions.answers',
-        ])
-            ->withCount('submissions')
-            ->when($teacher, fn ($query) => $query->where('teacher_id', $teacher->id))
-            ->orderBy('created_at', 'desc')
+        $assignments = TeachingAssignment::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('semester_id', $semester->id)
+            ->with(['subject:id,name', 'schoolClass:id,name'])
             ->get();
+
+        $quizzes = Quiz::query()
+            ->whereIn('teaching_assignment_id', $assignments->pluck('id'))
+            ->with([
+                'teachingAssignment.subject:id,name',
+                'teachingAssignment.schoolClass:id,name',
+                'questions.options',
+                'attempts.student.user:id,name',
+                'attempts.answers',
+            ])
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(fn (Quiz $quiz) => $this->mapQuizForTeacher($quiz))
+            ->values();
 
         return Inertia::render('guru/KuisPage', [
             'dbQuizzes' => $quizzes,
-            'classes' => SchoolClass::orderBy('name')->get(),
-            'subjects' => Subject::orderBy('name')->get(),
+            'assignments' => $assignments->map(fn (TeachingAssignment $item) => [
+                'id' => (string) $item->id,
+                'subject_id' => (string) $item->subject_id,
+                'school_class_id' => (string) $item->school_class_id,
+                'subject_name' => $item->subject?->name ?? '-',
+                'class_name' => $item->schoolClass?->name ?? '-',
+            ])->values(),
+            'subjects' => $assignments
+                ->map(fn ($item) => $item->subject)
+                ->filter()
+                ->unique('id')
+                ->map(fn ($subject) => ['id' => $subject->id, 'name' => $subject->name])
+                ->values(),
+            'classes' => $assignments
+                ->map(fn ($item) => $item->schoolClass)
+                ->filter()
+                ->unique('id')
+                ->map(fn ($class) => ['id' => $class->id, 'name' => $class->name])
+                ->values(),
         ]);
     }
 
     public function store(Request $request)
     {
-        $teacher = $request->user()->teacher;
+        [$teacher, , $semester] = $this->activeContext($request);
 
-        $validated = $request->validate($this->quizRules());
-        $questions = $request->filled('questions') ? $this->validateQuestions($request) : [];
+        $validated = $this->validateQuiz($request);
+        $assignment = $this->resolveAssignment($teacher, $semester, $validated);
+        $questions = $this->validateQuestions($request);
 
-        $validated['teacher_id'] = $teacher?->id;
+        DB::transaction(function () use ($request, $validated, $assignment, $questions) {
+            $assessment = $this->syncAssessment(null, $assignment, $validated);
 
-        DB::transaction(function () use ($validated, $questions) {
-            $quiz = Quiz::create($validated);
+            $quiz = Quiz::create([
+                'teaching_assignment_id' => $assignment->id,
+                'created_by' => $request->user()->id,
+                'assessment_id' => $assessment->id,
+                'title' => $validated['title'],
+                'description' => $validated['description'] ?? null,
+                'type' => $validated['type'],
+                'type_label' => $validated['type_label'],
+                'duration_minutes' => $validated['duration_minutes'] ?? null,
+                'passing_score' => $validated['passing_score'] ?? null,
+                'start_at' => $validated['start_at'] ?? null,
+                'end_at' => $validated['end_at'] ?? null,
+                'shuffle_questions' => $validated['shuffle_questions'] ?? false,
+                'show_result_immediately' => $validated['show_result_immediately'] ?? false,
+                'is_published' => $validated['is_published'] ?? false,
+            ]);
 
-            foreach ($questions as $question) {
-                $this->createQuestion($quiz, $question);
+            foreach ($questions as $index => $question) {
+                $this->createQuestion($quiz, $question, $index + 1);
             }
         });
 
@@ -61,47 +154,141 @@ class QuizController extends Controller
 
     public function update(Request $request, Quiz $quiz)
     {
-        $validated = $request->validate($this->quizRules());
+        [$teacher, , $semester] = $this->activeContext($request);
 
-        $quiz->update($validated);
+        $this->authorizeAssignment($quiz->teachingAssignment, $teacher, $semester);
 
-        if ($request->has('questions') && $quiz->submissions()->count() === 0) {
-            $questions = $this->validateQuestions($request);
+        $validated = $this->validateQuiz($request);
+        $assignment = $this->resolveAssignment($teacher, $semester, $validated);
 
-            DB::transaction(function () use ($quiz, $questions) {
+        $hasAttempts = $quiz->attempts()->exists();
+
+        DB::transaction(function () use ($request, $quiz, $validated, $assignment, $hasAttempts) {
+            $assessment = $quiz->assessment
+                ? $this->syncAssessment($quiz->assessment, $assignment, $validated)
+                : $this->syncAssessment(null, $assignment, $validated);
+
+            $quiz->update([
+                'teaching_assignment_id' => $assignment->id,
+                'assessment_id' => $assessment->id,
+                'title' => $validated['title'],
+                'description' => $validated['description'] ?? null,
+                'type' => $validated['type'],
+                'type_label' => $validated['type_label'],
+                'duration_minutes' => $validated['duration_minutes'] ?? null,
+                'passing_score' => $validated['passing_score'] ?? null,
+                'start_at' => $validated['start_at'] ?? null,
+                'end_at' => $validated['end_at'] ?? null,
+                'shuffle_questions' => $validated['shuffle_questions'] ?? false,
+                'show_result_immediately' => $validated['show_result_immediately'] ?? false,
+                'is_published' => $validated['is_published'] ?? false,
+            ]);
+
+            if ($request->has('questions') && ! $hasAttempts) {
                 $quiz->questions()->delete();
 
-                foreach ($questions as $question) {
-                    $this->createQuestion($quiz, $question);
+                foreach ($this->validateQuestions($request) as $index => $question) {
+                    $this->createQuestion($quiz, $question, $index + 1);
                 }
-            });
-        }
+            }
+        });
 
         return redirect()->back()->with('success', 'Kuis berhasil diperbarui.');
     }
 
-    public function destroy(Quiz $quiz)
+    public function destroy(Request $request, Quiz $quiz)
     {
-        $quiz->delete();
+        [$teacher, , $semester] = $this->activeContext($request);
+
+        $this->authorizeAssignment($quiz->teachingAssignment, $teacher, $semester);
+
+        if ($quiz->attempts()->exists()) {
+            return redirect()->back()->with(
+                'error',
+                'Kuis tidak dapat dihapus karena sudah memiliki respons siswa.'
+            );
+        }
+
+        $assessment = $quiz->assessment;
+
+        DB::transaction(function () use ($quiz, $assessment) {
+            $quiz->delete();
+
+            if ($assessment && ! $assessment->grades()->exists()) {
+                $assessment->delete();
+            }
+        });
 
         return redirect()->back()->with('success', 'Kuis berhasil dihapus.');
     }
 
-    public function gradeEssay(Request $request, QuizSubmission $submission)
+    public function gradeEssay(Request $request, QuizAttempt $attempt)
     {
+        [$teacher, , $semester] = $this->activeContext($request);
+
+        $this->authorizeAssignment(
+            $attempt->quiz->teachingAssignment,
+            $teacher,
+            $semester
+        );
+
         $validated = $request->validate([
-            'essay_score' => 'required|numeric|min:0|max:100',
-            'feedback' => 'nullable|string',
+            'answers' => ['required', 'array', 'min:1'],
+            'answers.*.id' => ['required', 'integer', 'exists:quiz_answers,id'],
+            'answers.*.score' => ['required', 'numeric', 'min:0'],
+            'answers.*.feedback' => ['nullable', 'string', 'max:5000'],
         ]);
 
-        $totalScore = round(((float) $submission->mcq_score + (float) $validated['essay_score']) / 2, 2);
+        $attempt->load(['quiz.questions', 'answers.question']);
 
-        $submission->update([
-            'essay_score' => $validated['essay_score'],
-            'total_score' => $totalScore,
-            'is_graded' => true,
-            'feedback' => $validated['feedback'] ?? null,
-        ]);
+        $totalPossible = (float) $attempt->quiz->questions->sum('score');
+
+        DB::transaction(function () use ($attempt, $validated, $request, $totalPossible) {
+            $essayQuestionIds = $attempt->quiz->questions
+                ->where('question_type', 'essay')
+                ->pluck('id')
+                ->all();
+
+            $answerMap = $attempt->answers->keyBy('id');
+
+            foreach ($validated['answers'] as $item) {
+                $answer = $answerMap->get($item['id']);
+
+                if (! $answer || ! in_array($answer->quiz_question_id, $essayQuestionIds, true)) {
+                    continue;
+                }
+
+                $max = (float) $attempt->quiz->questions
+                    ->firstWhere('id', $answer->quiz_question_id)?->score;
+
+                $answer->update([
+                    'score' => min((float) $item['score'], $max),
+                    'feedback' => $item['feedback'] ?? null,
+                ]);
+            }
+
+            $attempt->refresh()->load('answers');
+
+            $allGraded = $attempt->answers
+                ->whereIn('quiz_question_id', $essayQuestionIds)
+                ->every(fn ($answer) => $answer->score !== null);
+
+            if (! $allGraded) {
+                $attempt->update(['status' => 'submitted']);
+
+                return;
+            }
+
+            $earned = (float) $attempt->answers->sum('score');
+            $score = $totalPossible > 0 ? round(($earned / $totalPossible) * 100, 2) : 0;
+
+            $attempt->update([
+                'score' => $score,
+                'status' => 'graded',
+            ]);
+
+            $this->syncAttemptToGrade($attempt, $request->user()->id, true);
+        });
 
         return redirect()->back()->with('success', 'Koreksi essay berhasil disimpan.');
     }
@@ -111,44 +298,90 @@ class QuizController extends Controller
         $student = $request->user()->student;
         $class = $student?->currentClass();
 
-        if (!$student || !$class) {
+        if (! $student || ! $class) {
             return Inertia::render('siswa/KuisPage', [
                 'dbQuizzes' => [],
             ]);
         }
 
-        $quizzes = Quiz::with(['schoolClass', 'subject', 'questions.options'])
+        $quizzes = Quiz::query()
+            ->whereHas('teachingAssignment', function ($query) use ($class) {
+                $query->where('school_class_id', $class->id);
+            })
+            ->where('is_published', true)
             ->with([
-                'submissions' => fn ($query) => $query
-                    ->where('student_id', $student?->id)
-                    ->with('answers'),
+                'teachingAssignment.subject:id,name',
+                'teachingAssignment.schoolClass:id,name',
+                'questions.options',
             ])
-            ->where('status', 'Terbit')
-            ->where('school_class_id', $class->id)
-            ->latest()
+            ->orderByDesc('created_at')
             ->get()
-            ->map(fn (Quiz $quiz) => [
-                'id' => $quiz->id,
-                'title' => $quiz->title,
-                'type' => $quiz->type,
-                'duration' => $quiz->duration,
-                'status' => $quiz->status,
-                'start_time' => $quiz->start_time,
-                'end_time' => $quiz->end_time,
-                'subject' => $quiz->subject,
-                'school_class' => $quiz->schoolClass,
-                'questions' => $quiz->questions->map(fn (QuizQuestion $question) => [
-                    'id' => $question->id,
-                    'type' => $question->type,
-                    'question_text' => $question->question_text,
-                    'points' => $question->points,
-                    'options' => $question->options->map(fn (QuizOption $option) => [
-                        'id' => $option->id,
-                        'option_text' => $option->option_text,
-                    ])->values(),
-                ])->values(),
-                'my_submission' => $quiz->submissions->first(),
-            ]);
+            ->map(function (Quiz $quiz) use ($student) {
+                $attempt = QuizAttempt::query()
+                    ->where('quiz_id', $quiz->id)
+                    ->where('student_id', $student->id)
+                    ->with('answers')
+                    ->first();
+
+                return [
+                    'id' => $quiz->id,
+                    'title' => $quiz->title,
+                    'description' => $quiz->description,
+                    'type' => $quiz->type,
+                    'type_label' => $quiz->type_label ?? ucfirst($quiz->type),
+                    'duration' => $quiz->duration_minutes,
+                    'passing_score' => $quiz->passing_score !== null
+                        ? (float) $quiz->passing_score
+                        : null,
+                    'start_time' => $quiz->start_at?->toIso8601String(),
+                    'end_time' => $quiz->end_at?->toIso8601String(),
+                    'show_result_immediately' => (bool) $quiz->show_result_immediately,
+                    'availability' => $this->availability($quiz),
+                    'subject' => $quiz->teachingAssignment?->subject
+                        ? [
+                            'id' => $quiz->teachingAssignment->subject->id,
+                            'name' => $quiz->teachingAssignment->subject->name,
+                        ]
+                        : null,
+                    'school_class' => $quiz->teachingAssignment?->schoolClass
+                        ? [
+                            'id' => $quiz->teachingAssignment->schoolClass->id,
+                            'name' => $quiz->teachingAssignment->schoolClass->name,
+                        ]
+                        : null,
+                    'questions' => $quiz->questions
+                        ->sortBy('order_number')
+                        ->values()
+                        ->map(fn ($question) => [
+                            'id' => $question->id,
+                            'type' => $question->question_type === 'essay' ? 'essay' : 'mcq',
+                            'question_text' => $question->question,
+                            'points' => (float) $question->score,
+                            'options' => $question->options
+                                ->sortBy('order_number')
+                                ->values()
+                                ->map(fn ($option) => [
+                                    'id' => $option->id,
+                                    'option_text' => $option->option_text,
+                                ]),
+                        ]),
+                    'my_submission' => $attempt ? [
+                        'id' => $attempt->id,
+                        'score' => $attempt->score !== null ? (float) $attempt->score : null,
+                        'status' => $attempt->status,
+                        'submitted_at' => $attempt->submitted_at?->toIso8601String(),
+                        'answers' => $attempt->answers->map(fn ($answer) => [
+                            'quiz_question_id' => $answer->quiz_question_id,
+                            'quiz_option_id' => $answer->quiz_option_id,
+                            'answer_text' => $answer->answer_text,
+                            'score' => $answer->score !== null ? (float) $answer->score : null,
+                            'is_correct' => $answer->is_correct,
+                            'feedback' => $answer->feedback,
+                        ])->values(),
+                    ] : null,
+                ];
+            })
+            ->values();
 
         return Inertia::render('siswa/KuisPage', [
             'dbQuizzes' => $quizzes,
@@ -163,103 +396,204 @@ class QuizController extends Controller
             return redirect()->back()->with('error', 'Profil siswa tidak ditemukan.');
         }
 
-        if ($quiz->status !== 'Terbit') {
+        $class = $student->currentClass();
+        $assignment = $quiz->teachingAssignment;
+
+        if (! $quiz->is_published) {
             return redirect()->back()->with('error', 'Kuis ini belum diterbitkan.');
         }
 
-        $class = $student->currentClass();
-
-        if ($quiz->school_class_id && $class && $quiz->school_class_id !== $class->id) {
+        if (! $class || ! $assignment || (int) $assignment->school_class_id !== (int) $class->id) {
             abort(403, 'Kuis ini bukan untuk kelas Anda.');
         }
 
-        if (QuizSubmission::where('quiz_id', $quiz->id)->where('student_id', $student->id)->exists()) {
+        if ($this->availability($quiz) !== 'open') {
+            return redirect()->back()->with('error', 'Kuis ini belum dibuka atau sudah ditutup.');
+        }
+
+        if (QuizAttempt::where('quiz_id', $quiz->id)->where('student_id', $student->id)->exists()) {
             return redirect()->back()->with('error', 'Anda sudah mengumpulkan jawaban kuis ini.');
         }
 
         $validated = $request->validate([
-            'answers' => 'nullable|array',
-            'answers.*.question_id' => 'required|exists:quiz_questions,id',
-            'answers.*.option_id' => 'nullable|exists:quiz_options,id',
-            'answers.*.essay_answer' => 'nullable|string',
+            'answers' => ['nullable', 'array'],
+            'answers.*.question_id' => ['required', 'integer', 'exists:quiz_questions,id'],
+            'answers.*.option_id' => ['nullable', 'integer', 'exists:quiz_options,id'],
+            'answers.*.essay_answer' => ['nullable', 'string'],
         ]);
 
         $quiz->load('questions.options');
         $answers = collect($validated['answers'] ?? []);
 
         DB::transaction(function () use ($quiz, $student, $answers) {
-            $submission = QuizSubmission::create([
+            $attempt = QuizAttempt::create([
                 'quiz_id' => $quiz->id,
                 'student_id' => $student->id,
-                'mcq_score' => 0,
-                'essay_score' => null,
-                'total_score' => null,
-                'is_graded' => false,
+                'started_at' => now(),
                 'submitted_at' => now(),
+                'score' => null,
+                'status' => 'in_progress',
             ]);
 
-            $mcqTotal = 0;
-            $mcqEarned = 0;
+            $totalPossible = 0.0;
+            $earned = 0.0;
             $hasEssay = false;
 
             foreach ($quiz->questions as $question) {
                 $answer = $answers->firstWhere('question_id', $question->id);
+                $totalPossible += (float) $question->score;
 
-                if ($question->type === 'essay') {
+                if ($question->question_type === 'essay') {
                     $hasEssay = true;
-                    StudentAnswer::create([
-                        'quiz_submission_id' => $submission->id,
+
+                    QuizAnswer::create([
+                        'quiz_attempt_id' => $attempt->id,
                         'quiz_question_id' => $question->id,
-                        'essay_answer' => $answer['essay_answer'] ?? null,
+                        'answer_text' => $answer['essay_answer'] ?? null,
+                        'score' => null,
                     ]);
 
                     continue;
                 }
 
-                $mcqTotal += $question->points;
-
                 $optionId = isset($answer['option_id']) ? (int) $answer['option_id'] : null;
                 $selected = $optionId ? $question->options->firstWhere('id', $optionId) : null;
                 $correct = $question->options->firstWhere('is_correct', true);
-                $score = $correct && $selected && $selected->id === $correct->id
-                    ? $question->points
-                    : 0;
+                $isCorrect = $correct && $selected && $selected->id === $correct->id;
+                $score = $isCorrect ? (float) $question->score : 0.0;
 
-                $mcqEarned += $score;
+                $earned += $score;
 
-                StudentAnswer::create([
-                    'quiz_submission_id' => $submission->id,
+                QuizAnswer::create([
+                    'quiz_attempt_id' => $attempt->id,
                     'quiz_question_id' => $question->id,
                     'quiz_option_id' => $selected?->id,
                     'score' => $score,
+                    'is_correct' => $isCorrect,
                 ]);
             }
 
-            $mcqScore = $mcqTotal > 0 ? round(($mcqEarned / $mcqTotal) * 100, 2) : 0;
+            $score = $totalPossible > 0
+                ? round(($earned / $totalPossible) * 100, 2)
+                : 0;
 
-            $submission->update([
-                'mcq_score' => $mcqScore,
-                'total_score' => $hasEssay ? null : $mcqScore,
-                'is_graded' => ! $hasEssay,
+            $attempt->update([
+                'score' => $hasEssay ? null : $score,
+                'status' => $hasEssay ? 'submitted' : 'graded',
             ]);
+
+            if (! $hasEssay) {
+                $this->syncAttemptToGrade($attempt, null);
+            }
         });
 
         return redirect()->back()->with('success', 'Jawaban kuis berhasil dikumpulkan.');
     }
 
+    private function availability(Quiz $quiz): string
+    {
+        $now = now();
+
+        if ($quiz->start_at && $now->lt($quiz->start_at)) {
+            return 'upcoming';
+        }
+
+        if ($quiz->end_at && $now->gt($quiz->end_at)) {
+            return 'closed';
+        }
+
+        return 'open';
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     */
+    private function resolveAssignment(
+        Teacher $teacher,
+        Semester $semester,
+        array $validated
+    ): TeachingAssignment {
+        $query = TeachingAssignment::query()
+            ->where('teacher_id', $teacher->id)
+            ->where('semester_id', $semester->id);
+
+        if (! empty($validated['teaching_assignment_id'])) {
+            $assignment = (clone $query)
+                ->where('id', $validated['teaching_assignment_id'])
+                ->first();
+        } else {
+            $assignment = (clone $query)
+                ->where('subject_id', $validated['subject_id'])
+                ->where('school_class_id', $validated['school_class_id'])
+                ->first();
+        }
+
+        if (! $assignment) {
+            throw ValidationException::withMessages([
+                'subject_id' => 'Anda tidak memiliki penugasan mengajar untuk mata pelajaran dan kelas tersebut.',
+            ]);
+        }
+
+        return $assignment;
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     */
+    private function syncAssessment(
+        ?Assessment $assessment,
+        TeachingAssignment $assignment,
+        array $validated
+    ): Assessment {
+        $attributes = [
+            'teaching_assignment_id' => $assignment->id,
+            'title' => $validated['title'],
+            'type' => $validated['assessment_type'],
+            'description' => $validated['description'] ?? null,
+            'max_score' => 100,
+            'weight' => 1,
+            'assessment_date' => now()->toDateString(),
+            'is_published' => $validated['is_published'] ?? false,
+        ];
+
+        if ($assessment) {
+            $assessment->update($attributes);
+
+            return $assessment;
+        }
+
+        return Assessment::create($attributes);
+    }
+
     /**
      * @return array<string, mixed>
      */
-    private function quizRules(): array
+    private function validateQuiz(Request $request): array
     {
-        return [
-            'school_class_id' => 'required|exists:school_classes,id',
-            'subject_id' => 'required|exists:subjects,id',
-            'title' => 'required|string|max:255',
-            'type' => 'required|string|max:100',
-            'duration' => 'required|integer|min:5|max:300',
-            'status' => 'required|in:Draft,Terbit',
-        ];
+        $validated = $request->validate([
+            'teaching_assignment_id' => ['nullable', 'integer', 'exists:teaching_assignments,id'],
+            'meeting_id' => ['nullable', 'integer', 'exists:meetings,id'],
+            'subject_id' => ['required_without:teaching_assignment_id', 'integer', 'exists:subjects,id'],
+            'school_class_id' => ['required_without:teaching_assignment_id', 'integer', 'exists:school_classes,id'],
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'type_label' => ['required', 'string', 'max:50'],
+            'duration_minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
+            'passing_score' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'start_at' => ['nullable', 'date'],
+            'end_at' => ['nullable', 'date', 'after_or_equal:start_at'],
+            'shuffle_questions' => ['boolean'],
+            'show_result_immediately' => ['boolean'],
+            'is_published' => ['boolean'],
+        ]);
+
+        $key = strtolower(trim($validated['type_label']));
+        [$type, $assessmentType] = self::TYPE_MAP[$key] ?? ['quiz', 'assignment'];
+
+        $validated['type'] = $type;
+        $validated['assessment_type'] = $assessmentType;
+
+        return $validated;
     }
 
     /**
@@ -268,17 +602,17 @@ class QuizController extends Controller
     private function validateQuestions(Request $request): array
     {
         $validated = $request->validate([
-            'questions' => 'nullable|array',
-            'questions.*.question_text' => 'required|string',
-            'questions.*.type' => 'required|in:mcq,essay',
-            'questions.*.points' => 'nullable|integer|min:1|max:100',
-            'questions.*.options' => 'nullable|array',
-            'questions.*.options.*.option_text' => 'required|string',
-            'questions.*.options.*.is_correct' => 'nullable|boolean',
+            'questions' => ['nullable', 'array'],
+            'questions.*.question' => ['required', 'string'],
+            'questions.*.question_type' => ['required', 'in:multiple_choice,true_false,essay'],
+            'questions.*.score' => ['nullable', 'numeric', 'min:0.01', 'max:100'],
+            'questions.*.options' => ['nullable', 'array'],
+            'questions.*.options.*.option_text' => ['required', 'string'],
+            'questions.*.options.*.is_correct' => ['nullable', 'boolean'],
         ]);
 
         foreach ($validated['questions'] ?? [] as $index => $question) {
-            if ($question['type'] !== 'mcq') {
+            if ($question['question_type'] === 'essay') {
                 continue;
             }
 
@@ -298,29 +632,132 @@ class QuizController extends Controller
             }
         }
 
-        return $validated['questions'];
+        return $validated['questions'] ?? [];
     }
 
     /**
      * @param  array<string, mixed>  $question
      */
-    private function createQuestion(Quiz $quiz, array $question): void
+    private function createQuestion(Quiz $quiz, array $question, int $order): void
     {
         $created = $quiz->questions()->create([
-            'question_text' => $question['question_text'],
-            'type' => $question['type'],
-            'points' => $question['points'] ?? 10,
+            'question' => $question['question'],
+            'question_type' => $question['question_type'],
+            'score' => $question['score'] ?? 1,
+            'order_number' => $order,
         ]);
 
-        if ($question['type'] !== 'mcq') {
+        if ($question['question_type'] === 'essay') {
             return;
         }
 
-        foreach ($question['options'] ?? [] as $option) {
+        foreach ($question['options'] ?? [] as $optionIndex => $option) {
             $created->options()->create([
                 'option_text' => $option['option_text'],
                 'is_correct' => (bool) ($option['is_correct'] ?? false),
+                'order_number' => $optionIndex + 1,
             ]);
         }
+    }
+
+    private function syncAttemptToGrade(
+        QuizAttempt $attempt,
+        ?int $gradedBy,
+        bool $force = false
+    ): void {
+        $quiz = $attempt->quiz;
+
+        if (! $quiz?->assessment_id) {
+            return;
+        }
+
+        $grade = Grade::firstOrNew([
+            'assessment_id' => $quiz->assessment_id,
+            'student_id' => $attempt->student_id,
+        ]);
+
+        if ($grade->exists && $grade->graded_by !== null && ! $force) {
+            return;
+        }
+
+        $grade->score = $attempt->score;
+        $grade->graded_by = $gradedBy;
+        $grade->graded_at = now();
+        $grade->save();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mapQuizForTeacher(Quiz $quiz): array
+    {
+        $questions = $quiz->questions->sortBy('order_number')->values();
+
+        return [
+            'id' => $quiz->id,
+            'teaching_assignment_id' => $quiz->teaching_assignment_id,
+            'title' => $quiz->title,
+            'description' => $quiz->description,
+            'type' => $quiz->type,
+            'type_label' => $quiz->type_label ?? ucfirst($quiz->type),
+            'duration' => $quiz->duration_minutes,
+            'passing_score' => $quiz->passing_score !== null
+                ? (float) $quiz->passing_score
+                : null,
+            'start_time' => $quiz->start_at?->toIso8601String(),
+            'end_time' => $quiz->end_at?->toIso8601String(),
+            'show_result_immediately' => (bool) $quiz->show_result_immediately,
+            'status' => $quiz->is_published ? 'Terbit' : 'Draft',
+            'subject' => $quiz->teachingAssignment?->subject
+                ? [
+                    'id' => $quiz->teachingAssignment->subject->id,
+                    'name' => $quiz->teachingAssignment->subject->name,
+                ]
+                : null,
+            'school_class' => $quiz->teachingAssignment?->schoolClass
+                ? [
+                    'id' => $quiz->teachingAssignment->schoolClass->id,
+                    'name' => $quiz->teachingAssignment->schoolClass->name,
+                ]
+                : null,
+            'rombel' => $quiz->teachingAssignment?->schoolClass?->name,
+            'questions' => $questions->map(fn ($question) => [
+                'id' => $question->id,
+                'type' => $question->question_type === 'essay' ? 'essay' : 'mcq',
+                'question_text' => $question->question,
+                'points' => (float) $question->score,
+                'order_number' => $question->order_number,
+                'options' => $question->options
+                    ->sortBy('order_number')
+                    ->values()
+                    ->map(fn ($option) => [
+                        'id' => $option->id,
+                        'option_text' => $option->option_text,
+                        'is_correct' => (bool) $option->is_correct,
+                    ]),
+            ]),
+            'submissions' => $quiz->attempts->map(fn (QuizAttempt $attempt) => [
+                'id' => $attempt->id,
+                'score' => $attempt->score !== null ? (float) $attempt->score : null,
+                'status' => $attempt->status,
+                'is_graded' => $attempt->status === 'graded',
+                'submitted_at' => $attempt->submitted_at?->toIso8601String(),
+                'student' => [
+                    'id' => $attempt->student?->id,
+                    'nisn' => $attempt->student?->nisn,
+                    'user' => ['name' => $attempt->student?->user?->name ?? 'Siswa'],
+                ],
+                'answers' => $attempt->answers->map(fn (QuizAnswer $answer) => [
+                    'id' => $answer->id,
+                    'quiz_question_id' => $answer->quiz_question_id,
+                    'quiz_option_id' => $answer->quiz_option_id,
+                    'essay_answer' => $answer->answer_text,
+                    'score' => $answer->score !== null ? (float) $answer->score : null,
+                    'is_correct' => $answer->is_correct,
+                    'feedback' => $answer->feedback,
+                ])->values(),
+            ])->values(),
+            'submissions_count' => $quiz->attempts->count(),
+        ];
     }
 }

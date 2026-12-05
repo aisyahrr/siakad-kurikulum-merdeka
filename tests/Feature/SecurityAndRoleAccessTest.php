@@ -23,7 +23,7 @@ test('unauthenticated users are redirected from protected routes', function () {
 test('role middleware prevents cross-role privilege escalation', function () {
     $siswa = User::where('role', 'siswa')->first();
     $guru = User::where('role', 'guru')->first();
-    $ortu = User::where('role', 'orang-tua')->first();
+    $ortu = User::where('role', 'orangtua')->first();
 
     // Siswa cannot access admin routes
     $this->actingAs($siswa)->get(route('admin.dashboard'))->assertForbidden();
@@ -33,7 +33,7 @@ test('role middleware prevents cross-role privilege escalation', function () {
     // Siswa cannot access guru routes
     $this->actingAs($siswa)->get(route('guru.dashboard'))->assertForbidden();
     $this->actingAs($siswa)->get(route('guru.nilai'))->assertForbidden();
-    $this->actingAs($siswa)->post(route('guru.nilai.store'), [])->assertForbidden();
+    $this->actingAs($siswa)->post(route('guru.nilai.store', 1), [])->assertForbidden();
 
     // Guru cannot access admin routes
     $this->actingAs($guru)->get(route('admin.pengguna'))->assertForbidden();
@@ -44,12 +44,23 @@ test('role middleware prevents cross-role privilege escalation', function () {
     $this->actingAs($ortu)->get(route('guru.dashboard'))->assertForbidden();
 });
 
+test('wali kelas can access teaching modules as a subject teacher', function () {
+    $wali = User::where('role', 'wali-kelas')->first();
+
+    $this->actingAs($wali)->get(route('guru.dashboard'))->assertOk();
+    $this->actingAs($wali)->get(route('guru.jadwal'))->assertOk();
+    $this->actingAs($wali)->get(route('guru.nilai'))->assertOk();
+    $this->actingAs($wali)->get(route('guru.presensi'))->assertOk();
+    $this->actingAs($wali)->get(route('guru.materi'))->assertOk();
+    $this->actingAs($wali)->get(route('guru.kuis'))->assertOk();
+});
+
 test('keuangan index privacy test for orang tua', function () {
-    $ortu = User::where('role', 'orang-tua')->first();
+    $ortu = User::where('role', 'orangtua')->first();
     $myChild = Student::where('parent_user_id', $ortu->id)->first();
 
     // Create another parent & another student
-    $otherParent = User::factory()->create(['role' => 'orang-tua']);
+    $otherParent = User::factory()->create(['role' => 'orangtua']);
     $otherStudentUser = User::factory()->create(['role' => 'siswa']);
     $otherStudent = Student::create([
         'user_id' => $otherStudentUser->id,
@@ -80,7 +91,7 @@ test('keuangan index privacy test for orang tua', function () {
     // $payments = Payment::with('student.user')->latest()->paginate(10);
     // It returns ALL payments to orangtua without scoping to their child!
     $pagePayments = $response->viewData('page')['props']['payments']['data'] ?? [];
-    $hasOtherStudentPayment = collect($pagePayments)->contains(fn($p) => $p['id'] === $otherPayment->id);
+    $hasOtherStudentPayment = collect($pagePayments)->contains(fn ($p) => $p['id'] === $otherPayment->id);
 
     // Asserting that it does NOT leak other student payments
     // (This assertion will reveal if data leakage bug exists!)

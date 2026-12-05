@@ -119,35 +119,35 @@ export default function ProfilePage() {
       />
 
       {/* HERO PROFILE CARD */}
-      <div className="relative overflow-hidden rounded-[34px] bg-[#e9eef3] p-6 shadow-[9px_9px_22px_#cbd3db,-9px_-9px_22px_#fff] sm:p-9">
+      <div className="relative overflow-hidden rounded-[34px] bg-[#e8ecf2] p-6 shadow-[9px_9px_22px_#c8cfd8,-9px_-9px_22px_#fff] sm:p-9">
         <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <div className="relative shrink-0">
-              <div className="h-28 w-28 overflow-hidden rounded-[28px] bg-[#dfe6ec] p-1.5 shadow-[inset_3px_3px_6px_#cbd3db,inset_-3px_-3px_6px_#fff]">
-                <div className="flex h-full w-full items-center justify-center rounded-[22px] bg-[#17345b] text-3xl font-bold text-white">
+              <div className="h-28 w-28 overflow-hidden rounded-[28px] bg-[#e8ecf2] p-1.5 shadow-[inset_3px_3px_6px_#c8cfd8,inset_-3px_-3px_6px_#fff]">
+                <div className="flex h-full w-full items-center justify-center rounded-[22px] bg-[#2563eb] text-3xl font-bold text-white">
                   {auth.user.name?.[0] ?? "S"}
                 </div>
               </div>
-              <span className="absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full bg-[#17345b] text-white shadow-[2px_2px_5px_#cbd3db]">
+              <span className="absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full bg-[#2563eb] text-white shadow-[2px_2px_5px_#c8cfd8]">
                 <ShieldCheck size={16} />
               </span>
             </div>
 
             <div className="space-y-1">
-              <h2 className="text-2xl font-extrabold tracking-tight text-[#17345b] sm:text-3xl">
+              <h2 className="text-2xl font-extrabold tracking-tight text-[#0f172a] sm:text-3xl">
                 {auth.user.name}
               </h2>
-              <p className="text-xs font-semibold text-[#68777c]">
-                NISN: <span className="font-bold text-[#20272d]">{student?.nisn ?? "-"}</span>
+              <p className="text-xs font-semibold text-[#475569]">
+                NISN: <span className="font-bold text-[#0f172a]">{student?.nisn ?? "-"}</span>
               </p>
 
-              <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[#5f6f76]">
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[#475569]">
                 <span className="inline-flex items-center gap-1.5">
-                  <Mail size={13} className="text-[#17345b]" />
+                  <Mail size={13} className="text-[#0f172a]" />
                   {auth.user.email}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Phone size={13} className="text-[#17345b]" />
+                  <Phone size={13} className="text-[#0f172a]" />
                   {student?.parent_phone ?? "+62 821-4402-9981"}
                 </span>
               </div>
@@ -160,17 +160,17 @@ export default function ProfilePage() {
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         {/* LEFT COLUMN: IDENTITAS RESMI SEKOLAH */}
         <div className="space-y-6">
-          <div className="rounded-[32px] bg-[#e9eef3] p-6 shadow-[8px_8px_18px_#cbd3db,-8px_-8px_18px_#fff] sm:p-8">
-            <div className="flex items-center justify-between border-b border-[#d4dde1] pb-4">
+          <div className="rounded-[32px] bg-[#e8ecf2] p-6 shadow-[8px_8px_18px_#c8cfd8,-8px_-8px_18px_#fff] sm:p-8">
+            <div className="flex items-center justify-between border-b border-[#e8ecf2] pb-4">
               <div>
-                <h3 className="text-base font-bold text-[#17345b]">
+                <h3 className="text-base font-bold text-[#0f172a]">
                   Data Pokok Pendidikan (Dapodik)
                 </h3>
-                <p className="text-xs text-[#75848a]">
+                <p className="text-xs text-[#64748b]">
                   Nomor registrasi identitas siswa aktif nasional
                 </p>
               </div>
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-[#edf2f6] text-[#17345b] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff]">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-[#e8ecf2] text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff]">
                 <IdCard size={15} />
               </span>
             </div>
@@ -181,18 +181,18 @@ export default function ProfilePage() {
                 return (
                   <div
                     key={item.label}
-                    className="flex flex-col justify-between rounded-2xl bg-[#edf2f6] p-4 shadow-[inset_2px_2px_5px_#cbd3db,inset_-2px_-2px_5px_#fff]"
+                    className="flex flex-col justify-between rounded-2xl bg-[#e8ecf2] p-4 shadow-[inset_2px_2px_5px_#c8cfd8,inset_-2px_-2px_5px_#fff]"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#68777c]">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#475569]">
                         {item.label}
                       </span>
-                      <Icon size={14} className="shrink-0 text-[#17345b]" />
+                      <Icon size={14} className="shrink-0 text-[#0f172a]" />
                     </div>
 
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <b
-                        className={`text-sm font-extrabold ${item.isStatus ? "text-[#087b79]" : "text-[#20272d]"}`}
+                        className={`text-sm font-extrabold ${item.isStatus ? "text-[#2563eb]" : "text-[#0f172a]"}`}
                       >
                         {item.value}
                       </b>
@@ -201,7 +201,7 @@ export default function ProfilePage() {
                         <button
                           type="button"
                           onClick={() => copyToClipboard(item.value, item.label)}
-                          className="grid h-7 w-7 place-items-center rounded-full bg-[#e9eef3] text-[#17345b] shadow-[2px_2px_5px_#cbd3db,-2px_-2px_5px_#fff] transition hover:scale-105 active:scale-95"
+                          className="grid h-7 w-7 place-items-center rounded-full bg-[#e8ecf2] text-[#0f172a] shadow-[2px_2px_5px_#c8cfd8,-2px_-2px_5px_#fff] transition hover:scale-105 active:scale-95"
                           title="Salin ke clipboard"
                         >
                           {copiedKey === item.label ? (
@@ -219,17 +219,17 @@ export default function ProfilePage() {
           </div>
 
           {/* BIODATA PRIBADI */}
-          <div className="rounded-[32px] bg-[#e9eef3] p-6 shadow-[8px_8px_18px_#cbd3db,-8px_-8px_18px_#fff] sm:p-8">
-            <div className="flex items-center justify-between border-b border-[#d4dde1] pb-4">
+          <div className="rounded-[32px] bg-[#e8ecf2] p-6 shadow-[8px_8px_18px_#c8cfd8,-8px_-8px_18px_#fff] sm:p-8">
+            <div className="flex items-center justify-between border-b border-[#e8ecf2] pb-4">
               <div>
-                <h3 className="text-base font-bold text-[#17345b]">
+                <h3 className="text-base font-bold text-[#0f172a]">
                   Biodata Pribadi & Kependudukan
                 </h3>
-                <p className="text-xs text-[#75848a]">
+                <p className="text-xs text-[#64748b]">
                   Sesuai Kartu Keluarga & Akta Kelahiran
                 </p>
               </div>
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-[#edf2f6] text-[#17345b] shadow-[inset_1.5px_1.5px_3px_#cbd3db,inset_-1.5px_-1.5px_3px_#fff]">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-[#e8ecf2] text-[#0f172a] shadow-[inset_1.5px_1.5px_3px_#c8cfd8,inset_-1.5px_-1.5px_3px_#fff]">
                 <Fingerprint size={15} />
               </span>
             </div>
@@ -238,12 +238,12 @@ export default function ProfilePage() {
               {personalData.map((d) => (
                 <div
                   key={d.label}
-                  className="rounded-2xl bg-[#edf2f6] p-4 shadow-[inset_2px_2px_5px_#cbd3db,inset_-2px_-2px_5px_#fff]"
+                  className="rounded-2xl bg-[#e8ecf2] p-4 shadow-[inset_2px_2px_5px_#c8cfd8,inset_-2px_-2px_5px_#fff]"
                 >
-                  <span className="block text-[10px] font-semibold text-[#68777c]">
+                  <span className="block text-[10px] font-semibold text-[#475569]">
                     {d.label}
                   </span>
-                  <b className="mt-1 block text-sm font-bold text-[#20272d]">
+                  <b className="mt-1 block text-sm font-bold text-[#0f172a]">
                     {d.value}
                   </b>
                 </div>
@@ -255,7 +255,7 @@ export default function ProfilePage() {
         {/* RIGHT COLUMN: WALI & DIGITAL SMART CARD */}
         <div className="space-y-6">
           {/* DIGITAL STUDENT CARD SIMULATION */}
-          <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#17345b] to-[#0f233d] p-6 text-white shadow-[8px_8px_18px_#cbd3db,-8px_-8px_18px_#fff]">
+          <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#3b82f6] to-[#2563eb] p-6 text-white shadow-[8px_8px_18px_#c8cfd8,-8px_-8px_18px_#fff]">
             <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full border-8 border-white/10" />
 
             <div className="flex items-start justify-between">
@@ -282,7 +282,7 @@ export default function ProfilePage() {
                   {student?.school_class?.name ?? "Siswa Aktif"}
                 </span>
               </div>
-              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white p-1 text-[#17345b] shadow-md">
+              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#e8ecf2] p-1 text-[#0f172a] shadow-[5px_5px_10px_#c8cfd8,-5px_-5px_10px_#ffffff]">
                 <QrCode size={46} />
               </span>
             </div>
@@ -296,11 +296,11 @@ export default function ProfilePage() {
           </div>
 
           {/* INFORMASI WALI & KONTAK DARURAT */}
-          <div className="rounded-[32px] bg-[#e9eef3] p-6 shadow-[8px_8px_18px_#cbd3db,-8px_-8px_18px_#fff]">
-            <h3 className="text-base font-bold text-[#17345b]">
+          <div className="rounded-[32px] bg-[#e8ecf2] p-6 shadow-[8px_8px_18px_#c8cfd8,-8px_-8px_18px_#fff]">
+            <h3 className="text-base font-bold text-[#0f172a]">
               Pengampu & Kontak Darurat
             </h3>
-            <p className="text-xs text-[#75848a]">
+            <p className="text-xs text-[#64748b]">
               Pihak wali terdaftar dalam sistem akademik
             </p>
 
@@ -308,15 +308,15 @@ export default function ProfilePage() {
               {guardianInfo.map((g) => (
                 <div
                   key={g.label}
-                  className="rounded-2xl bg-[#edf2f6] p-3.5 shadow-[inset_2px_2px_5px_#cbd3db,inset_-2px_-2px_5px_#fff]"
+                  className="rounded-2xl bg-[#e8ecf2] p-3.5 shadow-[inset_2px_2px_5px_#c8cfd8,inset_-2px_-2px_5px_#fff]"
                 >
-                  <span className="text-[10px] font-semibold text-[#68777c]">
+                  <span className="text-[10px] font-semibold text-[#475569]">
                     {g.label}
                   </span>
-                  <b className="mt-0.5 block text-xs font-bold text-[#20272d]">
+                  <b className="mt-0.5 block text-xs font-bold text-[#0f172a]">
                     {g.value}
                   </b>
-                  <small className="text-[10px] text-[#78888f]">{g.sub}</small>
+                  <small className="text-[10px] text-[#64748b]">{g.sub}</small>
                 </div>
               ))}
             </div>

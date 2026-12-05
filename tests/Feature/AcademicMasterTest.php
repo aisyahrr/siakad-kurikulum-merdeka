@@ -80,21 +80,73 @@ test('admin can create new subject', function () {
     expect(Subject::where('code', 'SEJ-IND')->exists())->toBeTrue();
 });
 
-test('admin can create and activate academic year', function () {
+test('admin can assign multiple existing student users to a class', function () {
     $admin = User::where('role', 'admin')->first();
+    $class = SchoolClass::where('name', 'XII MIPA 1')->first();
+    $activeYear = AcademicYear::where('is_active', true)->first();
 
-    $response = $this->actingAs($admin)->post(route('admin.data-akademik.store'), [
-        'name' => '2025/2026',
-        'semester' => 'Ganjil',
+    $users = collect([1, 2])->map(fn ($index) => User::create([
+        'name' => "Siswa Baru {$index}",
+        'email' => "siswabaru{$index}@siakad.test",
+        'password' => 'password',
+        'role' => 'siswa',
         'is_active' => true,
+    ]));
+
+    $response = $this->actingAs($admin)->post(route('admin.data-akademik.siswa.store'), [
+        'user_ids' => $users->pluck('id')->all(),
+        'rombel' => $class->id,
+        'angkatan' => '2026',
     ]);
 
     $response->assertRedirect();
-    $newYear = AcademicYear::where('name', '2025/2026')->first();
-    expect($newYear)->not->toBeNull();
-    expect($newYear->is_active)->toBeTrue();
 
-    // Pastikan tahun akademik sebelumnya otomatis nonaktif
-    $oldYear = AcademicYear::where('name', '2024/2025')->where('semester', 'Ganjil')->first();
+    foreach ($users as $user) {
+        $student = Student::where('user_id', $user->id)->first();
+        expect($student)->not->toBeNull();
+        expect($student->nisn)->toHaveLength(10);
+        expect(ClassStudent::where('student_id', $student->id)
+            ->where('academic_year_id', $activeYear->id)
+            ->where('school_class_id', $class->id)
+            ->exists())->toBeTrue();
+    }
+});
+
+test('student assignment rejects users that are not students', function () {
+    $admin = User::where('role', 'admin')->first();
+    $class = SchoolClass::first();
+    $guru = User::where('role', 'guru')->first();
+
+    $response = $this->actingAs($admin)->post(route('admin.data-akademik.siswa.store'), [
+        'user_ids' => [$guru->id],
+        'rombel' => $class->id,
+    ]);
+
+    $response->assertRedirect();
+    $response->assertSessionHas('error');
+    expect(Student::where('user_id', $guru->id)->exists())->toBeFalse();
+});
+
+test('admin can create and activate academic year', function () {
+    $admin = User::where('role', 'admin')->first();
+
+    $response = $this->actingAs($admin)->post(route('admin.tahun-ajaran.store'), [
+        'name' => '2026/2027',
+        'start_date' => '2026-07-01',
+        'end_date' => '2027-06-30',
+    ]);
+
+    $response->assertRedirect();
+    $newYear = AcademicYear::where('name', '2026/2027')->first();
+    expect($newYear)->not->toBeNull();
+
+    $this->actingAs($admin)
+        ->patch(route('admin.tahun-ajaran.activate', $newYear))
+        ->assertRedirect();
+
+    expect($newYear->fresh()->is_active)->toBeTrue();
+
+    // Pastikan tahun ajaran sebelumnya otomatis nonaktif.
+    $oldYear = AcademicYear::where('name', '2024/2025')->first();
     expect($oldYear->is_active)->toBeFalse();
 });
